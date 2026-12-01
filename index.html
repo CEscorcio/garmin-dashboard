@@ -115,38 +115,6 @@
       <div class="gp-te-ends"><span>Light</span><span class="gp-te-goal"><i></i>Today’s target</span><span>Hard</span></div>
       <p class="gp-note">A suggestion from your recovery score and form (TSB <span class="" data-draw="v" data-fmt="n" data-source="training_today" data-field="tsb" data-row="0">—</span>). Your coach’s plan in TrainingPeaks comes first.</p>
     </article>
-
-    <h2 class="gp-section" id="h-values">Your values</h2>
-    <div class="gp-vgrid" id="today-values">
-      <article class="gp-card gp-vcard" data-c="3">
-        <div class="gp-vhead"><span class="gp-vdot" data-c="3"></span><span class="gp-vlabel">Sleep</span><span class="gp-badge">score <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="score" data-where="metric=sleep_h">—</span></span><span class="gp-trend" data-draw="trend" data-k="sleep_h" data-source="today_values"></span></div>
-        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="hm" data-source="today_values" data-field="value" data-where="metric=sleep_h">—</span></span>
-        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=sleep_h"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=sleep_h">—</span> min vs 4-week average</span>
-        <span class="gp-cap">Night to <span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=sleep_h">—</span></span>
-        <div class="gp-spark" data-draw="spark" data-k="sleep_h" data-c="3" data-source="daily_metrics"></div>
-      </article>
-      <article class="gp-card gp-vcard" data-c="1">
-        <div class="gp-vhead"><span class="gp-vdot" data-c="1"></span><span class="gp-vlabel">Resting heart rate</span><span class="gp-trend" data-draw="trend" data-k="rhr" data-source="today_values"></span></div>
-        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=rhr">—</span> <span class="gp-sub">bpm</span></span>
-        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=rhr"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=rhr">—</span> bpm vs 4-week average</span>
-        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=rhr">—</span></span>
-        <div class="gp-spark" data-draw="spark" data-k="rhr" data-c="1" data-source="daily_metrics"></div>
-      </article>
-      <article class="gp-card gp-vcard" data-c="0">
-        <div class="gp-vhead"><span class="gp-vdot" data-c="0"></span><span class="gp-vlabel">Steps</span><span class="gp-trend" data-draw="trend" data-k="steps" data-source="today_values"></span></div>
-        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=steps">—</span></span>
-        <span class="gp-sub"><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="pct" data-where="metric=steps">—</span>% of your <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="goal" data-where="metric=steps">—</span> goal</span>
-        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=steps">—</span> (until the last update)</span>
-        <div class="gp-spark" data-draw="spark" data-k="steps" data-c="0" data-source="daily_metrics"></div>
-      </article>
-      <article class="gp-card gp-vcard" data-c="5">
-        <div class="gp-vhead"><span class="gp-vdot" data-c="5"></span><span class="gp-vlabel">Respiratory rate</span><span class="gp-trend" data-draw="trend" data-k="resp" data-source="today_values"></span></div>
-        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=resp">—</span> <span class="gp-sub">brpm</span></span>
-        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=resp"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=resp">—</span> vs 4-week average</span>
-        <span class="gp-cap">Night to <span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=resp">—</span></span>
-        <div class="gp-spark" data-draw="spark" data-k="resp" data-c="5" data-source="daily_metrics"></div>
-      </article>
-    </div>
   </section>
 
   <!-- ============ TRAINING LOAD ============ -->
@@ -482,6 +450,37 @@
 
   <!-- ============ RECOVERY ============ -->
   <section class="gp-page" id="recovery" role="tabpanel" aria-labelledby="tab-recovery" hidden>
+    <h2 class="gp-section" id="h-values">Your values</h2>
+    <div class="gp-vgrid" id="today-values">
+      <article class="gp-card gp-vcard" data-c="3">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="3"></span><span class="gp-vlabel">Sleep</span><span class="gp-badge">score <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="score" data-where="metric=sleep_h">—</span></span><span class="gp-trend" data-draw="trend" data-k="sleep_h" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="hm" data-source="today_values" data-field="value" data-where="metric=sleep_h">—</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=sleep_h"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=sleep_h">—</span> min vs 4-week average</span>
+        <span class="gp-cap">Night to <span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=sleep_h">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="sleep_h" data-c="3" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="1">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="1"></span><span class="gp-vlabel">Resting heart rate</span><span class="gp-trend" data-draw="trend" data-k="rhr" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=rhr">—</span> <span class="gp-sub">bpm</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=rhr"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=rhr">—</span> bpm vs 4-week average</span>
+        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=rhr">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="rhr" data-c="1" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="0">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="0"></span><span class="gp-vlabel">Steps</span><span class="gp-trend" data-draw="trend" data-k="steps" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=steps">—</span></span>
+        <span class="gp-sub"><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="pct" data-where="metric=steps">—</span>% of your <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="goal" data-where="metric=steps">—</span> goal</span>
+        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=steps">—</span> (until the last update)</span>
+        <div class="gp-spark" data-draw="spark" data-k="steps" data-c="0" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="5">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="5"></span><span class="gp-vlabel">Respiratory rate</span><span class="gp-trend" data-draw="trend" data-k="resp" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=resp">—</span> <span class="gp-sub">brpm</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=resp"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=resp">—</span> vs 4-week average</span>
+        <span class="gp-cap">Night to <span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=resp">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="resp" data-c="5" data-source="daily_metrics"></div>
+      </article>
+    </div>
     <h2 class="gp-section" id="h-week">Weekly trends</h2>
     <p class="gp-note gp-week-note">The last 7 days of data; the latest day is highlighted.</p>
     <div class="gp-grid" id="week-trends">
