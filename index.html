@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garmin performance &amp; recovery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="dashboard.css">
+<script src="vendor/d3.min.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<div class="gp" id="gp">
+  <header class="gp-head" id="gp-head">
+    <h1 class="gp-title" id="gp-title">Garmin performance &amp; recovery</h1>
+    <p class="gp-updated" id="gp-updated">Updated <span class="" data-draw="v" data-fmt="ts" data-source="profile" data-field="exported_at" data-row="0">—</span></p>
+    <p class="gp-take" id="gp-take"><span class="gp-take-lead" data-plan="quality" hidden>Ready for a hard session.</span><span class="gp-take-lead" data-plan="easy" hidden>Keep it easy and aerobic today.</span><span class="gp-take-lead" data-plan="recovery" hidden>Keep today to an easy recovery session.</span><span class="gp-take-lead" data-plan="rest" hidden>A day for rest.</span> Form is <b><span class="" data-draw="v" data-fmt="n" data-source="latest" data-field="tsb" data-row="0">—</span></b>, workload ratio <b><span class="" data-draw="v" data-fmt="n" data-source="latest" data-field="acwr" data-row="0">—</span></b>, and you trained <b><span class="" data-draw="v" data-fmt="n" data-source="last7" data-field="value" data-where="metric=time">—</span></b> h over <b><span class="" data-draw="v" data-fmt="n" data-source="last7" data-field="value" data-where="metric=sessions">—</span></b> sessions in the last 7 days.</p>
+  </header>
+
+  <div class="gp-sticky" id="gp-sticky">
+    <div class="gp-tabs" role="tablist" aria-label="Dashboard pages">
+      <button class="gp-tab" role="tab" id="tab-today" aria-controls="today" aria-selected="true">Today</button>
+      <button class="gp-tab" role="tab" id="tab-training" aria-controls="training" aria-selected="false">Training load</button>
+      <button class="gp-tab" role="tab" id="tab-run" aria-controls="run" aria-selected="false">Run</button>
+      <button class="gp-tab" role="tab" id="tab-bike" aria-controls="bike" aria-selected="false">Bike</button>
+      <button class="gp-tab" role="tab" id="tab-recovery" aria-controls="recovery" aria-selected="false">Recovery</button>
+      <button class="gp-tab" role="tab" id="tab-calendar" aria-controls="calendar" aria-selected="false">Calendar</button>
+    </div>
+    <div class="gp-chips">
+      <span class="gp-chip">Data to <b><span class="dash-skeleton" data-draw="v" data-fmt="date" data-source="latest" data-field="date" data-row="0">—</span></b></span>
+      <span class="gp-chip">FTP <b><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="thresholds" data-field="ftp_w" data-row="0">—</span></b> W</span>
+      <span class="gp-chip">Run threshold <b><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="profile" data-field="run_lthr_bpm" data-row="0">—</span></b> bpm · <b><span class="dash-skeleton" data-draw="v" data-fmt="text" data-source="thresholds" data-field="run_threshold_pace" data-row="0">—</span></b> /km</span>
+      <button type="button" class="gp-load" id="gp-load" aria-expanded="false" aria-controls="gp-load-panel">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+        Update data
+      </button>
+    </div>
+  </div>
+
+  <div class="gp-load-panel" id="gp-load-panel" role="region" aria-label="Update data from Garmin" hidden>
+    <div class="gp-load-text">
+      <b>Update from Garmin</b>
+      <p>With your PC on and the Claude desktop app open, send this to Claude in the chat where this dashboard was built. Claude reads your latest Garmin data and every tab updates.</p>
+      <div class="gp-load-row">
+        <code id="gp-load-msg">Update the data in my Garmin performance &amp; recovery dashboard.</code>
+        <button type="button" class="gp-link" id="gp-load-copy">Copy</button>
+      </div>
+      <span class="gp-load-status" aria-live="polite"><span data-st="copied" hidden>Copied. Paste it into your Claude chat.</span><span data-st="selected" hidden>Selected. Press Ctrl+C to copy, then paste it into your Claude chat.</span></span>
+    </div>
+    <button type="button" class="gp-link" id="gp-load-close" aria-label="Close">Close</button>
+  </div>
+
+  <!-- ============ TODAY ============ -->
+  <section class="gp-page" id="today" role="tabpanel" aria-labelledby="tab-today">
+    <article class="gp-card gp-hero" id="card-ready" data-source="recovery_today">
+      <div class="gp-hero-dial">
+        <div class="gp-hero-rings" data-draw="hero-rings" data-source="recovery_today"></div>
+        <div class="gp-hero-center">
+          <span class="gp-hero-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="recovery_pct" data-row="0">—</span></span>
+          <span class="gp-hero-status"><i class="gp-hero-dot"></i><span data-rec="green" hidden>Well recovered</span><span data-rec="amber" hidden>Moderately recovered</span><span data-rec="red" hidden>Not recovered</span></span>
+        </div>
+      </div>
+      <div class="gp-hero-body">
+        <div class="gp-card-head"><h2>Recovery today</h2><span class="gp-sub"><span class="" data-draw="v" data-fmt="date" data-source="recovery_today" data-field="date" data-row="0">—</span></span></div>
+        <p class="gp-ready-msg"><span data-plan="quality" hidden>Well recovered and fresh: a hard session fits today.</span><span data-plan="easy" hidden>Reasonably recovered: an easy or moderate aerobic session suits today.</span><span data-plan="recovery" hidden>Your body is ready, but fatigue from recent training is high: keep today easy.</span><span data-plan="rest" hidden>Not recovered: rest or very light movement today.</span></p>
+        <div class="gp-ready-chips"><span class="gp-chip"><i data-c="3"></i><span>Sleep score <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="sleep" data-row="0">—</span></b></span></span><span class="gp-chip"><i data-c="2"></i><span>Body Battery peak <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="bb_high" data-row="0">—</span></b></span></span><span class="gp-chip"><i data-c="1"></i><span>Resting HR <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr" data-row="0">—</span></b> bpm (<span data-draw="sign" data-sign="recovery_today|rhr_delta|"></span><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr_delta" data-row="0">—</span> vs baseline)</span></span><span class="gp-chip"><i data-c="0"></i><span>Workload ratio <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="acwr" data-row="0">—</span></b></span></span></div>
+        <details class="gp-more"><summary>How recovery is scored</summary><p class="gp-note">The average of four signals, each scored 0–100: sleep score; Body Battery peak; resting heart rate against your 30-day baseline (100 at 1 bpm or more below it, 0 at 5 bpm or more above); and workload ratio (100 from 0.8 to 1.3, falling to 0 at 0.5 and at 1.7). Each ring shows one signal, outer to inner in the order above. Green from 67%, amber from 34%, red below.</p></details>
+      </div>
+    </article>
+
+    <article class="gp-card gp-train" id="card-train" data-source="training_today">
+      <span class="gp-label">Training today</span>
+      <h2 class="gp-train-name"><span data-plan="quality" hidden>Quality session: intervals or tempo</span><span data-plan="easy" hidden>Easy endurance session</span><span data-plan="recovery" hidden>Recovery run or easy spin</span><span data-plan="rest" hidden>Rest or very light movement</span></h2>
+      <p class="gp-train-te"><span data-plan="quality" hidden>Training Effect 3.5 to 4.5, improving to highly improving.</span><span data-plan="easy" hidden>Training Effect 2 to 3, maintaining.</span><span data-plan="recovery" hidden>Training Effect 1 to 2, recovery.</span><span data-plan="rest" hidden>Training Effect up to 1, or a day off.</span></p>
+      <div class="gp-te" data-draw="te-scale" data-source="training_today"></div>
+      <div class="gp-te-ends"><span>Light</span><span class="gp-te-goal"><i></i>Today’s target</span><span>Hard</span></div>
+      <p class="gp-note">A suggestion from your recovery score and form (TSB <span class="" data-draw="v" data-fmt="n" data-source="training_today" data-field="tsb" data-row="0">—</span>). Your coach’s plan in TrainingPeaks comes first.</p>
+    </article>
+
+    <h2 class="gp-section" id="h-values">Your values</h2>
+    <div class="gp-vgrid" id="today-values">
+      <article class="gp-card gp-vcard" data-c="3">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="3"></span><span class="gp-vlabel">Sleep</span><span class="gp-badge">score <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="score" data-where="metric=sleep_h">—</span></span><span class="gp-trend" data-draw="trend" data-k="sleep_h" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="hm" data-source="today_values" data-field="value" data-where="metric=sleep_h">—</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=sleep_h"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=sleep_h">—</span> min vs 4-week average</span>
+        <span class="gp-cap">Night to <span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=sleep_h">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="sleep_h" data-c="3" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="1">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="1"></span><span class="gp-vlabel">Resting heart rate</span><span class="gp-trend" data-draw="trend" data-k="rhr" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=rhr">—</span> <span class="gp-sub">bpm</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=rhr"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=rhr">—</span> bpm vs 4-week average</span>
+        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=rhr">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="rhr" data-c="1" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="2">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="2"></span><span class="gp-vlabel">Body Battery</span><span class="gp-trend" data-draw="trend" data-k="bb_high" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=bb_high">—</span> <span class="gp-sub">peak</span></span>
+        <span class="gp-sub">Now <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="latest" data-where="metric=bb_high">—</span>, lowest <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="low" data-where="metric=bb_high">—</span>, charged +<span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="charged" data-where="metric=bb_high">—</span></span>
+        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=bb_high">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="bb_high" data-c="2" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="4">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="4"></span><span class="gp-vlabel">Stress</span><span class="gp-trend" data-draw="trend" data-k="stress" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=stress">—</span> <span class="gp-sub"><span data-draw="stress-word" data-source="today_values"></span></span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=stress"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=stress">—</span> vs 4-week average</span>
+        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=stress">—</span> (day average)</span>
+        <div class="gp-spark" data-draw="spark" data-k="stress" data-c="4" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="0">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="0"></span><span class="gp-vlabel">Steps</span><span class="gp-trend" data-draw="trend" data-k="steps" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=steps">—</span></span>
+        <span class="gp-sub"><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="pct" data-where="metric=steps">—</span>% of your <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="goal" data-where="metric=steps">—</span> goal</span>
+        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=steps">—</span> (until the last update)</span>
+        <div class="gp-spark" data-draw="spark" data-k="steps" data-c="0" data-source="daily_metrics"></div>
+      </article>
+      <article class="gp-card gp-vcard" data-c="5">
+        <div class="gp-vhead"><span class="gp-vdot" data-c="5"></span><span class="gp-vlabel">Respiratory rate</span><span class="gp-trend" data-draw="trend" data-k="resp" data-source="today_values"></span></div>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=resp">—</span> <span class="gp-sub">brpm</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=resp"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=resp">—</span> vs 4-week average</span>
+        <span class="gp-cap">Night to <span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=resp">—</span></span>
+        <div class="gp-spark" data-draw="spark" data-k="resp" data-c="5" data-source="daily_metrics"></div>
+      </article>
+    </div>
+
+    <h2 class="gp-section" id="h-last7">Last 7 days</h2>
+    <div class="gp-tiles" id="ov-last7">
+      <div class="gp-tile plain">
+        <span class="gp-label">Run + ride distance</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="last7" data-field="value" data-where="metric=distance">—</span> <span class="gp-sub">km</span></span>
+        <span class="gp-sub gp-delta" data-delta="distance"><span class="gp-arrow"></span><span class="" data-draw="v" data-fmt="abs" data-source="last7" data-field="change_pct" data-where="metric=distance">—</span>% vs 4-week average</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Time</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="last7" data-field="value" data-where="metric=time">—</span> <span class="gp-sub">h</span></span>
+        <span class="gp-sub gp-delta" data-delta="time"><span class="gp-arrow"></span><span class="" data-draw="v" data-fmt="abs" data-source="last7" data-field="change_pct" data-where="metric=time">—</span>% vs 4-week average</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Sessions</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="last7" data-field="value" data-where="metric=sessions">—</span></span>
+        <span class="gp-sub gp-delta" data-delta="sessions"><span class="gp-arrow"></span><span class="" data-draw="v" data-fmt="abs" data-source="last7" data-field="change_pct" data-where="metric=sessions">—</span>% vs 4-week average</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Training load</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="last7" data-field="value" data-where="metric=load">—</span></span>
+        <span class="gp-sub gp-delta" data-delta="load"><span class="gp-arrow"></span><span class="" data-draw="v" data-fmt="abs" data-source="last7" data-field="change_pct" data-where="metric=load">—</span>% vs 4-week average</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRAINING LOAD ============ -->
+  <section class="gp-page" id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
+    <div class="gp-tiles" id="tl-gauges">
+      <div class="gp-tile" id="ov-ctl">
+        <span class="gp-label">Fitness (CTL)</span>
+        <div class="gp-gauge"><div class="gp-ring" data-draw="ring" data-ring="ctl" data-source="pmc"></div><span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="latest" data-field="ctl" data-row="0">—</span></span></div>
+        <span class="gp-sub">42-day chronic load</span>
+      </div>
+      <div class="gp-tile" id="ov-atl">
+        <span class="gp-label">Fatigue (ATL)</span>
+        <div class="gp-gauge"><div class="gp-ring" data-draw="ring" data-ring="atl" data-source="pmc"></div><span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="latest" data-field="atl" data-row="0">—</span></span></div>
+        <span class="gp-sub">7-day acute load</span>
+      </div>
+      <div class="gp-tile plain" id="tl-ramp">
+        <span class="gp-label">Ramp rate</span>
+        <span class="gp-big"><span data-draw="sign" data-sign="latest|ramp|"></span><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="latest" data-field="ramp" data-row="0">—</span></span>
+        <span class="gp-sub">Change in fitness over 7 days</span>
+      </div>
+      <div class="gp-tile plain" id="tl-load7">
+        <span class="gp-label">7-day load</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="latest" data-field="week_load" data-row="0">—</span></span>
+        <span class="gp-sub">Training load over the last 7 days</span>
+      </div>
+      <div class="gp-tile plain" id="tl-mono">
+        <span class="gp-label">Monotony</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="latest" data-field="monotony" data-row="0">—</span></span>
+        <span class="gp-sub">Above 2.0 means too little variation</span>
+      </div>
+      <div class="gp-tile plain" id="tl-age">
+        <span class="gp-label">Fitness age</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="profile" data-field="fitness_age" data-row="0">—</span></span>
+        <span class="gp-sub">Actual age <span class="" data-draw="v" data-fmt="n" data-source="profile" data-field="chrono_age" data-row="0">—</span></span>
+      </div>
+    </div>
+
+    <article class="gp-card" id="card-pmc90">
+      <div class="gp-card-head"><h2>Fitness, fatigue and form</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-pmc90"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-pmc90" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">CTL is a 42-day and ATL a 7-day exponentially weighted average of daily training load; TSB (form) is CTL minus ATL.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>CTL (fitness)</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>ATL (fatigue)</span><span class="gp-key"><span class="gp-sw dashed" data-c="2" data-k="dashed"></span>TSB (form)</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--cds-chart-muted)"></span>Daily load</span></div>
+      <div class="gp-chart tall dash-skeleton" id="c-pmc90" data-draw="c-pmc90" data-source="pmc"></div>
+    </article>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-acwr">
+      <div class="gp-card-head"><h2>Acute:chronic workload ratio</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-acwr"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-acwr" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Your load in the last 7 days divided by your average weekly load over the last 28 days. 0.8–1.3 is the optimal zone; above 1.5 is overloading with the highest injury risk; below 0.8 is recovery or detraining.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" style="background:var(--color-fg)"></span>ACWR</span><span class="gp-key"><span class="gp-sw bar" style="background:#4a9fd8;opacity:.35"></span>Recovery 0–0.8</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-ok);opacity:.35"></span>Optimal 0.8–1.3</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-warn);opacity:.35"></span>Caution 1.3–1.5</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-bad);opacity:.35"></span>Risk 1.5+</span></div>
+      <div class="gp-chart dash-skeleton" id="c-acwr" data-draw="c-acwr" data-source="pmc"></div>
+    </article>
+    <article class="gp-card" id="card-loadsafety">
+      <div class="gp-card-head"><h2>Week-to-week load</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-loadsafety"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-loadsafety" hidden>Showing at least the last 4 weeks.</p>
+      <p class="gp-note">Load per Monday-to-Sunday week. Red bars rose more than 10% on the week before. <span class="gp-inline-stat">Weeks above +10% in the last 12 months: <b><span class="" data-draw="v" data-fmt="n" data-source="load_safety" data-field="weeks_over_10" data-row="0">—</span></b> of <b><span class="" data-draw="v" data-fmt="n" data-source="load_safety" data-field="weeks" data-row="0">—</span></b></span></p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" style="background:var(--cds-chart-muted)"></span>Weekly load</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-bad)"></span>Up more than 10%</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Change vs week before</span></div>
+      <div class="gp-chart dash-skeleton" id="c-loadsafety" data-draw="c-loadsafety" data-source="weekly_load"></div>
+    </article>
+    </div>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-ramp">
+      <div class="gp-card-head"><h2>Ramp rate</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-ramp"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-ramp" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Change in fitness (CTL) against 7 days earlier. Green while fitness builds, blue while it falls. Above about +8 a week is aggressive.</p>
+      <div class="gp-chart dash-skeleton" id="c-ramp" data-draw="c-ramp" data-source="ramp" style="min-height: 200px"></div>
+    </article>
+    <article class="gp-card" id="card-mono">
+      <div class="gp-card-head"><h2>Monotony and strain</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-mono"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-mono" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Rolling 7 days. Monotony is mean daily load over its standard deviation; strain is weekly load times monotony.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" style="background:var(--cds-chart-muted)"></span>7-day strain</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Monotony</span><span class="gp-key"><span class="gp-sw dashed" style="border-top-color:var(--cds-chart-status-critical)"></span>Monotony limit 2.0</span></div>
+      <div class="gp-chart dash-skeleton" id="c-mono" data-draw="c-mono" data-source="pmc"></div>
+    </article>
+    </div>
+
+    <article class="gp-card" id="card-sportmix">
+      <div class="gp-card-head"><h2>Training by sport</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-sportmix"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-sportmix" hidden>Showing at least the last 2 months.</p>
+      <p class="gp-note">Hours per month across every activity Garmin recorded, swims and other sessions included.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" data-c="0" data-k="bar"></span>Run</span><span class="gp-key"><span class="gp-sw bar" data-c="2" data-k="bar"></span>Bike</span><span class="gp-key"><span class="gp-sw bar" data-c="1" data-k="bar"></span>Swim</span><span class="gp-key"><span class="gp-sw bar" data-c="3" data-k="bar"></span>Other</span></div>
+      <div class="gp-chart dash-skeleton" id="c-sportmix" data-draw="c-sportmix" data-source="sportmix"></div>
+    </article>
+
+    <article class="gp-card" id="card-consistency">
+      <div class="gp-card-head"><h2>Consistency</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-consistency"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-consistency" hidden>Showing at least the last 4 weeks.</p>
+      <p class="gp-note">One square per day, shaded by total training time across all sports.</p>
+      <div class="gp-heat-wrap"><div class="gp-chart dash-skeleton" id="c-consistency" data-draw="c-consistency" data-source="consistency" style="min-height: 150px"></div></div>
+      <div class="gp-heat-key" id="heat-key"><span>Rest</span><i style="background:transparent;opacity:1;border:1px solid var(--color-border-line)"></i><i style="background:var(--color-ok);opacity:0.3"></i><i style="background:var(--color-ok);opacity:0.55"></i><i style="background:var(--color-ok);opacity:0.8"></i><i style="background:var(--color-ok);opacity:1"></i><span>90+ min</span></div>
+    </article>
+  </section>
+
+  <!-- ============ RUN ============ -->
+  <section class="gp-page" id="run" role="tabpanel" aria-labelledby="tab-run" hidden>
+    <h2 class="gp-section" id="h-run-28">Last 28 days, against the 28 before</h2>
+    <div class="gp-tiles" id="run-tiles">
+      <div class="gp-tile plain">
+        <span class="gp-label">Runs</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="count" data-where="sport=run">—</span></span>
+        <span class="gp-sub"><span class="" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="prev_count" data-where="sport=run">—</span> in the previous 28 days</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Distance</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="distance_km" data-where="sport=run">—</span> <span class="gp-sub">km</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="sport_summary|distance_change_pct|sport=run"></span><span class="" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="distance_change_pct" data-where="sport=run">—</span>% vs previous 28 days</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Moving time</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="time_h" data-where="sport=run">—</span> <span class="gp-sub">h</span></span>
+        <span class="gp-sub">Training load <span class="" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="load" data-where="sport=run">—</span></span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Average pace</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="text" data-source="sport_summary" data-field="avg_pace" data-where="sport=run">—</span> <span class="gp-sub">/km</span></span>
+        <span class="gp-sub">Total time over total distance</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Average heart rate</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="avg_hr" data-where="sport=run">—</span> <span class="gp-sub">bpm</span></span>
+        <span class="gp-sub">Weighted by run duration</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Elevation gain</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="elevation_m" data-where="sport=run">—</span> <span class="gp-sub">m</span></span>
+        <span class="gp-sub">Sum of all runs</span>
+      </div>
+    </div>
+
+    <article class="gp-card" id="card-run-year">
+      <div class="gp-card-head"><h2>Running distance</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-run-year"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-run-year" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Bars are each day’s distance; the line is the rolling 7-day total.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" data-c="0" data-k="bar"></span>Daily distance</span><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Rolling 7-day total</span></div>
+      <div class="gp-chart dash-skeleton" id="c-run-year" data-draw="c-run-year" data-source="run_mileage"></div>
+    </article>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-run-week">
+      <div class="gp-card-head"><h2>Weekly distance</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-run-week"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-run-week" hidden>Showing at least the last 4 weeks.</p>
+      <p class="gp-note">Monday-to-Sunday weeks. The latest week is still in progress.</p>
+      <div class="gp-chart dash-skeleton" id="c-run-week" data-draw="c-run-week" data-source="weekly"></div>
+    </article>
+    <article class="gp-card" id="card-run-intensity">
+      <div class="gp-card-head"><h2>Weekly intensity</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-run-intensity"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-run-intensity" hidden>Showing at least the last 4 weeks.</p>
+      <p class="gp-note">Share of each week’s running time by heart-rate zone. A common target is about 80% easy (Z1–2).</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-ok)"></span>Z1–2 easy</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-warn)"></span>Z3–4 moderate to hard</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-bad)"></span>Z5 maximum</span></div>
+      <div class="gp-chart dash-skeleton" id="c-run-intensity" data-draw="c-run-intensity" data-source="run_zone_weeks"></div>
+    </article>
+    </div>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-run-trend">
+      <div class="gp-card-head"><h2>Pace and heart rate per run</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-run-trend"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">Every run in the selected period. Faster pace is higher on the chart.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Pace (min/km)</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Average heart rate</span></div>
+      <div class="gp-chart dash-skeleton" id="c-run-trend" data-draw="c-run-trend" data-source="activities"></div>
+    </article>
+    <article class="gp-card" id="card-eff">
+      <div class="gp-card-head"><h2>Aerobic efficiency</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-eff"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-eff" hidden>Showing at least the last 4 weeks.</p>
+      <p class="gp-note">Easy runs only: metres per minute over average heart rate, per week. Higher means faster at the same heart rate.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Efficiency</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Average heart rate</span></div>
+      <div class="gp-chart dash-skeleton" id="c-eff" data-draw="c-eff" data-source="efficiency"></div>
+    </article>
+    </div>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-best">
+      <div class="gp-card-head"><h2>Best efforts</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-best"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-best" hidden>Showing at least the last 2 months.</p>
+      <p class="gp-note">Fastest split from any run in the last 12 months. The chart shows each month’s best as pace per km; faster is higher.</p>
+      <div class="gp-table-wrap gp-best-table">
+        <table class="gp-table gp-plain" id="t-best" data-source="best_all" data-row-key="distance">
+          <thead><tr><th data-field="distance">Distance</th><th class="num" data-field="time">Time</th><th class="num" data-field="pace">Pace /km</th><th data-field="date">Date</th><th data-field="name">Activity</th></tr></thead>
+          <tbody data-draw="t-best"></tbody>
+        </table>
+      </div>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>1 km</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>5 km</span><span class="gp-key"><span class="gp-sw" data-c="2" data-k="line"></span>10 km</span><span class="gp-key"><span class="gp-sw" data-c="3" data-k="line"></span>Half marathon</span></div>
+      <div class="gp-chart dash-skeleton" id="c-best" data-draw="c-best" data-source="best_efforts"></div>
+    </article>
+    <article class="gp-card" id="card-form">
+      <div class="gp-card-head"><h2>Running form</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-form"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">Average cadence and stride length for each run.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Cadence (spm)</span><span class="gp-key"><span class="gp-sw" data-c="2" data-k="line"></span>Stride length (cm)</span></div>
+      <div class="gp-chart dash-skeleton" id="c-form" data-draw="c-form" data-source="activities"></div>
+    </article>
+    </div>
+
+    <div class="gp-tiles" id="run-zone-tiles">
+      <div class="gp-tile plain">
+        <span class="gp-label">Threshold heart rate</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="profile" data-field="run_lthr_bpm" data-row="0">—</span> <span class="gp-sub">bpm</span></span>
+        <span class="gp-sub">Max <span class="" data-draw="v" data-fmt="n" data-source="profile" data-field="run_max_hr" data-row="0">—</span> · resting <span class="" data-draw="v" data-fmt="n" data-source="profile" data-field="rest_hr" data-row="0">—</span></span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Threshold pace</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="text" data-source="thresholds" data-field="run_threshold_pace" data-row="0">—</span> <span class="gp-sub">/km</span></span>
+        <span class="gp-sub">Estimated from your runs in the last 90 days</span>
+      </div>
+    </div>
+    <article class="gp-card" id="card-zones-run">
+      <div class="gp-card-head"><h2>Heart-rate zones</h2><div class="gp-range" role="group" aria-label="Time range" data-for="zl-run"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">As set on your Garmin from your running threshold heart rate, with your time in each zone over the selected period.</p>
+      <div class="gp-zlist dash-skeleton" id="zl-run" data-draw="zl-run" data-source="zones_live activities"></div>
+    </article>
+
+    <article class="gp-card" id="card-run-table">
+      <div class="gp-card-head"><h2>All runs</h2><div class="gp-range" role="group" aria-label="Time range" data-for="t-run"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">Selected period. Click a column heading to sort; click again to reverse.</p>
+      <input class="gp-search" id="q-run" type="search" placeholder="Search runs by name" aria-label="Search runs by name">
+      <div class="gp-table-wrap">
+        <table class="gp-table" id="t-run" data-source="activities" data-row-key="activity_id">
+          <thead><tr><th data-field="date" tabindex="0" aria-sort="none">Date</th><th data-field="name" tabindex="0" aria-sort="none">Session</th><th class="num" data-field="distance_km" tabindex="0" aria-sort="none">Km</th><th class="num" data-field="duration_min" tabindex="0" aria-sort="none">Min</th><th class="num" data-field="avg_pace" tabindex="0" aria-sort="none">Pace /km</th><th class="num" data-field="avg_hr" tabindex="0" aria-sort="none">Avg HR</th><th class="num" data-field="load" tabindex="0" aria-sort="none">Load</th><th data-field="training_effect" tabindex="0" aria-sort="none">Training effect</th></tr></thead>
+          <tbody data-draw="t-run"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- ============ BIKE ============ -->
+  <section class="gp-page" id="bike" role="tabpanel" aria-labelledby="tab-bike" hidden>
+    <h2 class="gp-section" id="h-bike-28">Last 28 days, against the 28 before · indoor and outdoor</h2>
+    <div class="gp-tiles" id="bike-tiles">
+      <div class="gp-tile plain">
+        <span class="gp-label">Rides</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="count" data-where="sport=bike">—</span></span>
+        <span class="gp-sub"><span class="" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="prev_count" data-where="sport=bike">—</span> in the previous 28 days</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Distance</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="distance_km" data-where="sport=bike">—</span> <span class="gp-sub">km</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="sport_summary|distance_change_pct|sport=bike"></span><span class="" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="distance_change_pct" data-where="sport=bike">—</span>% vs previous 28 days</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Moving time</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="time_h" data-where="sport=bike">—</span> <span class="gp-sub">h</span></span>
+        <span class="gp-sub">Training load <span class="" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="load" data-where="sport=bike">—</span></span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Average speed</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="avg_speed_kmh" data-where="sport=bike">—</span> <span class="gp-sub">km/h</span></span>
+        <span class="gp-sub">Total distance over total time</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Average power</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="avg_power_w" data-where="sport=bike">—</span> <span class="gp-sub">W</span></span>
+        <span class="gp-sub">FTP <span class="" data-draw="v" data-fmt="n" data-source="thresholds" data-field="ftp_w" data-row="0">—</span> W</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Elevation gain</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="sport_summary" data-field="elevation_m" data-where="sport=bike">—</span> <span class="gp-sub">m</span></span>
+        <span class="gp-sub">Outdoor rides only</span>
+      </div>
+    </div>
+
+    <article class="gp-card" id="card-bike-week">
+      <div class="gp-card-head"><h2>Weekly distance</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-bike-week"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-bike-week" hidden>Showing at least the last 4 weeks.</p>
+      <p class="gp-note">Monday-to-Sunday weeks. The latest week is still in progress.</p>
+      <div class="gp-chart dash-skeleton" id="c-bike-week" data-draw="c-bike-week" data-source="weekly"></div>
+    </article>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-bike-trend">
+      <div class="gp-card-head"><h2>Power and speed per ride</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-bike-trend"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">Every ride in the selected period: average power on the left, speed on the right.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Average power (W)</span><span class="gp-key"><span class="gp-sw" data-c="2" data-k="line"></span>Average speed (km/h)</span></div>
+      <div class="gp-chart dash-skeleton" id="c-bike-trend" data-draw="c-bike-trend" data-source="activities"></div>
+    </article>
+    <article class="gp-card" id="card-ftp">
+      <div class="gp-card-head"><h2>FTP trend</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-ftp"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-ftp" hidden>Showing at least the last 2 months.</p>
+      <p class="gp-note">Estimated FTP each month: 95% of that month’s best 20-minute power.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Estimated FTP</span><span class="gp-key"><span class="gp-sw" style="background:var(--cds-chart-muted)"></span>Best 20-min power</span></div>
+      <div class="gp-chart dash-skeleton" id="c-ftp" data-draw="c-ftp" data-source="ftp_trend"></div>
+    </article>
+    </div>
+
+    <article class="gp-card" id="card-pcurve">
+      <div class="gp-card-head"><h2>Power curve</h2></div>
+      <p class="gp-note">Your best average power over each duration in the last 90 days, against the 90 days before.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>Last 90 days</span><span class="gp-key"><span class="gp-sw dashed" style="border-top-color:var(--cds-chart-muted)"></span>Previous 90 days</span></div>
+      <div class="gp-chart dash-skeleton" id="c-pcurve" data-draw="c-pcurve" data-source="power_curve"></div>
+    </article>
+
+    <article class="gp-card" id="card-zones-power">
+      <div class="gp-card-head"><h2>Power zones</h2><div class="gp-range" role="group" aria-label="Time range" data-for="zl-bike"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">Percent of your estimated FTP (<b><span class="" data-draw="v" data-fmt="n" data-source="thresholds" data-field="ftp_w" data-row="0">—</span></b> W, 95% of your best 20-minute power in the last 90 days), in Garmin’s 7-zone model, with your time in each zone over the selected period.</p>
+      <div class="gp-zlist dash-skeleton" id="zl-bike" data-draw="zl-bike" data-source="zones_live activities"></div>
+    </article>
+
+    <article class="gp-card" id="card-bike-table">
+      <div class="gp-card-head"><h2>All rides</h2><div class="gp-range" role="group" aria-label="Time range" data-for="t-bike"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">Selected period. Click a column heading to sort; click again to reverse.</p>
+      <input class="gp-search" id="q-bike" type="search" placeholder="Search rides by name" aria-label="Search rides by name">
+      <div class="gp-table-wrap">
+        <table class="gp-table" id="t-bike" data-source="activities" data-row-key="activity_id">
+          <thead><tr><th data-field="date" tabindex="0" aria-sort="none">Date</th><th data-field="name" tabindex="0" aria-sort="none">Session</th><th data-field="type" tabindex="0" aria-sort="none">Where</th><th class="num" data-field="distance_km" tabindex="0" aria-sort="none">Km</th><th class="num" data-field="duration_min" tabindex="0" aria-sort="none">Min</th><th class="num" data-field="avg_speed_kmh" tabindex="0" aria-sort="none">Km/h</th><th class="num" data-field="avg_power_w" tabindex="0" aria-sort="none">Watts</th><th class="num" data-field="avg_hr" tabindex="0" aria-sort="none">Avg HR</th><th class="num" data-field="elevation_m" tabindex="0" aria-sort="none">Elev m</th><th class="num" data-field="load" tabindex="0" aria-sort="none">Load</th></tr></thead>
+          <tbody data-draw="t-bike"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <!-- ============ RECOVERY ============ -->
+  <section class="gp-page" id="recovery" role="tabpanel" aria-labelledby="tab-recovery" hidden>
+    <h2 class="gp-section" id="h-week">Weekly trends</h2>
+    <p class="gp-note gp-week-note">The last 7 days of data; the latest day is highlighted.</p>
+    <div class="gp-grid" id="week-trends">
+      <article class="gp-card gp-week-card" id="card-wk-rec">
+        <div class="gp-card-head"><h2>Recovery</h2></div>
+        <p class="gp-note">Average of four signals scored 0–100: sleep score, Body Battery peak, resting heart rate against your 30-day baseline and workload ratio. Green from 67%, amber from 34%, red below.</p>
+        <div class="gp-chart dash-skeleton" id="c-wk-rec" data-draw="c-wk-rec" data-source="recovery_daily" style="min-height: 230px"></div>
+      </article>
+      <article class="gp-card gp-week-card" id="card-wk-rhr">
+        <div class="gp-card-head"><h2>Resting heart rate</h2></div>
+        <p class="gp-note">Daily resting heart rate, in beats per minute.</p>
+        <div class="gp-chart dash-skeleton" id="c-wk-rhr" data-draw="c-wk-rhr" data-source="health_rolling health_long_stats" style="min-height: 230px"></div>
+      </article>
+      <article class="gp-card gp-week-card" id="card-wk-resp">
+        <div class="gp-card-head"><h2>Respiratory rate</h2></div>
+        <p class="gp-note">Average breaths per minute while asleep.</p>
+        <div class="gp-chart dash-skeleton" id="c-wk-resp" data-draw="c-wk-resp" data-source="respiration health_long_stats" style="min-height: 230px"></div>
+      </article>
+      <article class="gp-card gp-week-card" id="card-wk-sleep">
+        <div class="gp-card-head"><h2>Sleep performance</h2></div>
+        <p class="gp-note">Garmin sleep score each night, out of 100.</p>
+        <div class="gp-chart dash-skeleton" id="c-wk-sleep" data-draw="c-wk-sleep" data-source="health_long_stats" style="min-height: 230px"></div>
+      </article>
+    </div>
+
+    <article class="gp-card" id="card-sleepcons">
+      <div class="gp-card-head"><h2>Sleep consistency</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-sleepcons"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note">How closely each night’s bedtime and wake time match the previous four nights. A night scores 100% when both are the same and 0% when they differ by 3 hours or more in total. 80%+ is optimal, 70–79% sufficient and below 70% poor. Segments show each month’s average (each week’s when the range is 1M or shorter) and its change from the one before.</p>
+      <div class="gp-cons-head"><span class="gp-label">Average</span><span class="gp-big"><span class="dash-skeleton" data-draw="cons-avg" data-source="sleep_consistency">—</span><span class="gp-sub"> %</span></span></div>
+      <div class="gp-chart dash-skeleton" id="c-sleepcons" data-draw="c-sleepcons" data-source="sleep_consistency" style="min-height: 260px"></div>
+      <h3 class="gp-label gp-cons-title">Sleep consistency breakdown (nights)</h3>
+      <div class="gp-cons-bar" data-draw="cons-bar" data-source="sleep_consistency"></div>
+      <ul class="gp-cons-key">
+        <li><i style="background:var(--color-ok)"></i><b><span data-draw="cons-n" data-k="opt" data-source="sleep_consistency">—</span>×</b><span>Optimal (80%+)</span></li>
+        <li><i style="background:var(--cds-chart-muted)"></i><b><span data-draw="cons-n" data-k="suf" data-source="sleep_consistency">—</span>×</b><span>Sufficient (70–79%)</span></li>
+        <li><i style="background:var(--color-warn)"></i><b><span data-draw="cons-n" data-k="poor" data-source="sleep_consistency">—</span>×</b><span>Poor (below 70%)</span></li>
+      </ul>
+    </article>
+
+    <h2 class="gp-section" id="h-recovery-more">Body and sleep</h2>
+    <div class="gp-tiles" id="health-tiles">
+      <div class="gp-tile plain">
+        <span class="gp-label">Resting heart rate</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="health_latest" data-field="rhr_7d" data-row="0">—</span> <span class="gp-sub">bpm</span></span>
+        <span class="gp-sub">7-day average · 90-day <span class="" data-draw="v" data-fmt="n" data-source="health_latest" data-field="rhr_90d" data-row="0">—</span></span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Weight</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="health_latest" data-field="weight_kg" data-row="0">—</span> <span class="gp-sub">kg</span></span>
+        <span class="gp-sub"><span data-draw="sign" data-sign="health_latest|weight_change_kg|"></span><span class="" data-draw="v" data-fmt="n" data-source="health_latest" data-field="weight_change_kg" data-row="0">—</span> kg in 30 days</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Bedtime spread</span>
+        <span class="gp-big">±<span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="bedtime_spread" data-field="spread_min" data-row="0">—</span> <span class="gp-sub">min</span></span>
+        <span class="gp-sub">Around <span class="" data-draw="v" data-fmt="text" data-source="bedtime_spread" data-field="avg_bed" data-row="0">—</span>, last 30 nights</span>
+      </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">Wake-up spread</span>
+        <span class="gp-big">±<span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="bedtime_spread" data-field="wake_spread_min" data-row="0">—</span> <span class="gp-sub">min</span></span>
+        <span class="gp-sub">Last 30 nights</span>
+      </div>
+    </div>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-sleep">
+      <div class="gp-card-head"><h2>Sleep stages and score</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-sleep"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-sleep" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Hours of deep, REM and light sleep and time awake each night, with the sleep score on the right axis.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" data-c="0" data-k="bar"></span>Deep</span><span class="gp-key"><span class="gp-sw bar" data-c="1" data-k="bar"></span>REM</span><span class="gp-key"><span class="gp-sw bar" data-c="2" data-k="bar"></span>Light</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-warn)"></span>Awake</span><span class="gp-key"><span class="gp-sw" data-c="3" data-k="line"></span>Sleep score</span></div>
+      <div class="gp-chart dash-skeleton" id="c-sleep" data-draw="c-sleep" data-source="sleep"></div>
+    </article>
+    <article class="gp-card" id="card-bb">
+      <div class="gp-card-head"><h2>Body Battery and stress</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-bb"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-bb" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Daily Body Battery high and low, with the day’s average stress level (0–100).</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" data-c="0" data-k="bar"></span>Body Battery high</span><span class="gp-key"><span class="gp-sw bar" data-c="4" data-k="bar"></span>Body Battery low</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Average stress</span></div>
+      <div class="gp-chart dash-skeleton" id="c-bb" data-draw="c-bb" data-source="body_battery"></div>
+    </article>
+    </div>
+
+    <div class="gp-grid">
+    <article class="gp-card" id="card-heart">
+      <div class="gp-card-head"><h2>Resting heart rate</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-heart"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-heart" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Dots are daily readings, the line the 7-day average. A rise of a few beats often means fatigue, illness or poor sleep.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Resting HR, 7-day (bpm)</span></div>
+      <div class="gp-chart dash-skeleton" id="c-heart" data-draw="c-heart" data-source="health_rolling"></div>
+    </article>
+    <article class="gp-card" id="card-sleeptime">
+      <div class="gp-card-head"><h2>Sleep timing</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-sleeptime"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-sleeptime" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Each bar runs from falling asleep to waking. Dashed lines are your 7-day average bedtime and wake time.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" data-c="1" data-k="bar"></span>Asleep</span><span class="gp-key"><span class="gp-sw dashed" style="border-top-color:var(--color-fg)"></span>7-day average bedtime and wake time</span></div>
+      <div class="gp-chart dash-skeleton" id="c-sleeptime" data-draw="c-sleeptime" data-source="sleep_timing"></div>
+    </article>
+    </div>
+
+    <article class="gp-card" id="card-longterm">
+      <div class="gp-card-head"><h2>Recovery trends</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-longterm"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
+      <p class="gp-note gp-range-note" data-for="c-longterm" hidden>Showing at least the last 7 days.</p>
+      <p class="gp-note">Daily values with 7-day averages. Shaded bands are your normal range: the 30-day average ± 1 standard deviation.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw" style="background:var(--color-ok)"></span>Body Battery high</span><span class="gp-key"><span class="gp-sw" style="background:var(--color-warn)"></span>Body Battery low</span><span class="gp-key"><span class="gp-sw" style="background:var(--color-fg)"></span>Resting HR, 7-day</span><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>30-day baseline</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-ok);opacity:.35"></span>Normal range</span><span class="gp-key"><span class="gp-sw" data-c="1" data-k="line"></span>Sleep score</span></div>
+      <div class="gp-chart dash-skeleton" id="c-longterm" data-draw="c-longterm" data-source="health_long_stats" style="min-height: 808px"></div>
+    </article>
+  </section>
+
+  <!-- ============ CALENDAR ============ -->
+  <section class="gp-page" id="calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+    <div class="gp-cal-bar">
+      <div class="gp-range" role="group" aria-label="Time range" data-for="cal"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div>
+      <label class="gp-month">Month
+        <select class="dash-select" id="cal-month" data-draw="cal-month" data-source="calendar_months" aria-label="Month"></select>
+      </label>
+      <span class="gp-cal-mtot" id="cal-mtot" data-draw="cal-mtot"></span>
+      <div class="gp-ikey" id="cal-legend" role="img" aria-label="Intensity colours"><span title="Recovery"><i style="background:#4a9fd8"></i>Recovery</span><span title="Easy"><i style="background:#0f9f86"></i>Easy</span><span title="Moderate"><i style="background:#2f9e44"></i>Moderate</span><span title="Hard"><i style="background:#d4920a"></i>Hard</span><span title="Very hard"><i style="background:#dc5129"></i>V. hard</span></div>
+    </div>
+    <p class="gp-note">One row per week, newest first. Each card’s colour is the session’s intensity, scored from its time in heart-rate zones (1 = all Z1, 5 = all Z5). Each day shows sleep, weight, resting heart rate and Body Battery high and low.</p>
+    <div class="gp-cal-wrap">
+      <div class="gp-cal dash-skeleton" id="cal" data-draw="cal" data-source="calendar_sessions calendar_weeks calendar_days"></div>
+    </div>
+
+    <article class="gp-card" id="card-records">
+      <div class="gp-card-head"><h2>Records</h2></div>
+      <p class="gp-note">Your biggest sessions and weeks in the last 12 months.</p>
+      <div class="gp-records dash-skeleton" id="records" data-draw="records" data-source="records"></div>
+    </article>
+  </section>
+</div>
+</div>
+<script src="dashboard.js"></script>
+</body>
+</html>

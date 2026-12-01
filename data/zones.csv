@@ -1,0 +1,13 @@
+sport,zone,name,low,high,unit,pct_low,pct_high
+run,Z1,Warm-up,102,147,bpm,,
+run,Z2,Easy,148,155,bpm,,
+run,Z3,Aerobic,156,164,bpm,,
+run,Z4,Threshold,165,172,bpm,,
+run,Z5,Maximum,173,184,bpm,,
+bike,Z1,Active recovery,0,117,W,0,55
+bike,Z2,Endurance,118,159,W,56,75
+bike,Z3,Tempo,160,190,W,76,90
+bike,Z4,Threshold,191,222,W,91,105
+bike,Z5,VO2 max,223,253,W,106,120
+bike,Z6,Anaerobic,254,316,W,121,150
+bike,Z7,Neuromuscular,317,,W,151,
