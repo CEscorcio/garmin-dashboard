@@ -96,3 +96,6 @@ span.dash-skeleton { display: inline-block; min-width: 2.5ch; }
 [hidden] { display: none !important; }
 .gp-tabs { scrollbar-width: none; }
 .gp-tabs::-webkit-scrollbar { display: none; }
+
+/* Installed app: keep content clear of the phone notch and home bar */
+@media (display-mode: standalone) { #dash-root { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(48px, env(safe-area-inset-bottom)); } .gp-sticky { top: env(safe-area-inset-top); } }

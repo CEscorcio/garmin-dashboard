@@ -31,3 +31,12 @@ Replace the CSV files in `data/` with a fresh export (same columns) and push. Gi
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
+
+## Install on your phone
+
+The site is a PWA (installable web app). It works offline with the last data it loaded.
+
+- **iPhone (Safari):** open the site, tap Share → **Add to Home Screen**.
+- **Android (Chrome):** open the site, tap ⋮ → **Install app** (or **Add to Home screen**).
+
+New data appears the next time you open it online. After a layout change, close and reopen the app once to pick it up.
