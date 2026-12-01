@@ -94,3 +94,5 @@ span.dash-skeleton { display: inline-block; min-width: 2.5ch; }
 @keyframes dash-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .dash-select { font: inherit; }
 [hidden] { display: none !important; }
+.gp-tabs { scrollbar-width: none; }
+.gp-tabs::-webkit-scrollbar { display: none; }
