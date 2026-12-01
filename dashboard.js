@@ -1603,17 +1603,19 @@
   const WH_ZONE = { Recovery: '--wh-strain', Optimal: '--wh-strain', Caution: '--wh-amber', Risk: '--wh-red' };
   const whSeen = new WeakSet();
   dash.draw('wh-ring', (el) => {
-    const d = dash.data('recovery_today');
-    const r = d.status === 'ok' && d.data.length ? d.data[0] : null;
     const k = el.dataset.k;
-    const val = !r ? null : k === 'sleep' ? r.sleep : k === 'recovery' ? r.recovery_pct : r.acwr;
+    const tv = k === 'bb' || k === 'stress';
+    const d = dash.data(tv ? 'today_values' : 'recovery_today');
+    const r = d.status !== 'ok' ? null : tv ? d.data.find((x) => x.metric === (k === 'bb' ? 'bb_high' : 'stress')) || null : d.data[0] || null;
+    const val = !r ? null : k === 'sleep' ? r.sleep : k === 'recovery' ? r.recovery_pct : tv ? r.value : r.acwr;
     const frac = val == null || !Number.isFinite(Number(val)) ? 0 : Math.max(0, Math.min(1, k === 'strain' ? val / 2 : val / 100));
-    const color = !r ? 'var(--wh-track)' : k === 'sleep' ? 'var(--wh-sleep)' : k === 'recovery' ? `var(${WH_REC[r.status] || '--wh-green'})` : `var(${WH_ZONE[whZone(val)]})`;
+    const stressVar = (v) => (v <= 25 ? '--wh-calm' : v <= 50 ? '--wh-amber' : v <= 75 ? '--wh-orange' : '--wh-red');
+    const color = !r ? 'var(--wh-track)' : k === 'sleep' ? 'var(--wh-sleep)' : k === 'recovery' ? `var(${WH_REC[r.status] || '--wh-green'})` : k === 'bb' ? 'var(--wh-bb)' : k === 'stress' ? `var(${stressVar(val)})` : `var(${WH_ZONE[whZone(val)]})`;
     const size = 200, sw = k === 'recovery' ? 13 : 11, rad = size / 2 - sw / 2 - 4;
     let svg = d3.select(el).select('svg');
     if (svg.empty()) svg = d3.select(el).append('svg');
     svg.attr('viewBox', `0 0 ${size} ${size}`).attr('role', 'img')
-      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Recovery', strain: 'Workload ratio' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : ' of 100')));
+      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Recovery', strain: 'Workload ratio', bb: 'Body Battery peak', stress: 'Average stress' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : ' of 100')));
     svg.selectAll('*').remove();
     const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
     const arc = d3.arc().innerRadius(rad - sw / 2).outerRadius(rad + sw / 2).cornerRadius(sw / 2).startAngle(0);

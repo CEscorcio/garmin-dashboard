@@ -85,9 +85,22 @@
           <span class="gp-wh-sub">Workload ratio, of 2.0</span>
         </div>
       </div>
+      <div class="gp-wh-dials gp-wh-dials-2">
+        <div class="gp-wh-dial gp-wh-small" id="dial-bb">
+          <div class="gp-wh-ring" data-draw="wh-ring" data-k="bb" data-source="today_values"></div>
+          <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=bb_high">—</span></span><span class="gp-wh-unit">peak</span></div>
+          <span class="gp-wh-label">Body Battery</span>
+          <span class="gp-wh-sub">Now <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="latest" data-where="metric=bb_high">—</span> · low <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="low" data-where="metric=bb_high">—</span> · charged +<span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="charged" data-where="metric=bb_high">—</span></span>
+        </div>
+        <div class="gp-wh-dial gp-wh-small" id="dial-stress">
+          <div class="gp-wh-ring" data-draw="wh-ring" data-k="stress" data-source="today_values"></div>
+          <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=stress">—</span></span><span class="gp-wh-unit"><span data-draw="stress-word" data-source="today_values"></span></span></div>
+          <span class="gp-wh-label">Stress</span>
+          <span class="gp-wh-sub">Day avg · <span data-draw="sign" data-sign="today_values|delta|metric=stress"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=stress">—</span> vs 4-wk avg</span>
+        </div>
+      </div>
       <p class="gp-ready-msg"><span data-plan="quality" hidden>Well recovered and fresh: a hard session fits today.</span><span data-plan="easy" hidden>Reasonably recovered: an easy or moderate aerobic session suits today.</span><span data-plan="recovery" hidden>Your body is ready, but fatigue from recent training is high: keep today easy.</span><span data-plan="rest" hidden>Not recovered: rest or very light movement today.</span></p>
       <div class="gp-wh-stats">
-        <div class="gp-wh-stat"><span class="gp-wh-k">Body Battery peak</span><b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="bb_high" data-row="0">—</span></b></div>
         <div class="gp-wh-stat"><span class="gp-wh-k">Resting heart rate</span><b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr" data-row="0">—</span> bpm</b><span class="gp-wh-d">(<span data-draw="sign" data-sign="recovery_today|rhr_delta|"></span><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr_delta" data-row="0">—</span> vs baseline)</span></div>
         <div class="gp-wh-stat"><span class="gp-wh-k">Form (TSB)</span><b><span class="" data-draw="v" data-fmt="n" data-source="latest" data-field="tsb" data-row="0">—</span></b></div>
       </div>
@@ -118,20 +131,6 @@
         <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=rhr"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=rhr">—</span> bpm vs 4-week average</span>
         <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=rhr">—</span></span>
         <div class="gp-spark" data-draw="spark" data-k="rhr" data-c="1" data-source="daily_metrics"></div>
-      </article>
-      <article class="gp-card gp-vcard" data-c="2">
-        <div class="gp-vhead"><span class="gp-vdot" data-c="2"></span><span class="gp-vlabel">Body Battery</span><span class="gp-trend" data-draw="trend" data-k="bb_high" data-source="today_values"></span></div>
-        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=bb_high">—</span> <span class="gp-sub">peak</span></span>
-        <span class="gp-sub">Now <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="latest" data-where="metric=bb_high">—</span>, lowest <span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="low" data-where="metric=bb_high">—</span>, charged +<span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="charged" data-where="metric=bb_high">—</span></span>
-        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=bb_high">—</span></span>
-        <div class="gp-spark" data-draw="spark" data-k="bb_high" data-c="2" data-source="daily_metrics"></div>
-      </article>
-      <article class="gp-card gp-vcard" data-c="4">
-        <div class="gp-vhead"><span class="gp-vdot" data-c="4"></span><span class="gp-vlabel">Stress</span><span class="gp-trend" data-draw="trend" data-k="stress" data-source="today_values"></span></div>
-        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=stress">—</span> <span class="gp-sub"><span data-draw="stress-word" data-source="today_values"></span></span></span>
-        <span class="gp-sub"><span data-draw="sign" data-sign="today_values|delta|metric=stress"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=stress">—</span> vs 4-week average</span>
-        <span class="gp-cap"><span class="" data-draw="v" data-fmt="date" data-source="today_values" data-field="date" data-where="metric=stress">—</span> (day average)</span>
-        <div class="gp-spark" data-draw="spark" data-k="stress" data-c="4" data-source="daily_metrics"></div>
       </article>
       <article class="gp-card gp-vcard" data-c="0">
         <div class="gp-vhead"><span class="gp-vdot" data-c="0"></span><span class="gp-vlabel">Steps</span><span class="gp-trend" data-draw="trend" data-k="steps" data-source="today_values"></span></div>

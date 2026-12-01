@@ -263,3 +263,12 @@
 @media (max-width: 40rem) { .gp-wh-sub, .gp-wh-main .gp-wh-status { display: none; } }
 .gp-wh-unit { white-space: nowrap; }
 .gp-today-chips { margin-bottom: calc(-1 * var(--cds-gap-sm)); }
+
+.gp .gp-wh { --wh-bb: #20d3b0; --wh-calm: #49b6ff; --wh-orange: #ff8a3d; }
+.gp-wh-dials-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; align-items: start; }
+.gp-wh-small .gp-wh-ring, .gp-wh-small .gp-wh-center { max-width: 150px; }
+.gp-wh-small .gp-wh-num { font-size: clamp(1.3rem, 4.5vw, 2.1rem); }
+@media (max-width: 40rem) { .gp-wh-dials-2 { max-width: 82%; } .gp-wh-small .gp-wh-label { letter-spacing: .06em; white-space: nowrap; } }
+.gp-vgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 70rem) { .gp-vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .gp-vgrid { grid-template-columns: minmax(0, 1fr); } }
