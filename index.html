@@ -58,11 +58,6 @@
 
   <!-- ============ TODAY ============ -->
   <section class="gp-page" id="today" role="tabpanel" aria-labelledby="tab-today">
-    <div class="gp-chips gp-today-chips">
-      <span class="gp-chip">Data to <b><span class="dash-skeleton" data-draw="v" data-fmt="date" data-source="latest" data-field="date" data-row="0">—</span></b></span>
-      <span class="gp-chip">FTP <b><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="thresholds" data-field="ftp_w" data-row="0">—</span></b> W</span>
-      <span class="gp-chip">Run threshold <b><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="profile" data-field="run_lthr_bpm" data-row="0">—</span></b> bpm · <b><span class="dash-skeleton" data-draw="v" data-fmt="text" data-source="thresholds" data-field="run_threshold_pace" data-row="0">—</span></b> /km</span>
-    </div>
     <article class="gp-card gp-hero gp-wh" id="card-ready" data-source="recovery_today">
       <div class="gp-wh-head"><h2>Recovery today</h2><span class="gp-wh-date"><span class="" data-draw="v" data-fmt="date" data-source="recovery_today" data-field="date" data-row="0">—</span></span></div>
       <div class="gp-wh-dials">
@@ -119,6 +114,11 @@
 
   <!-- ============ TRAINING LOAD ============ -->
   <section class="gp-page" id="training" role="tabpanel" aria-labelledby="tab-training" hidden>
+    <div class="gp-chips gp-tab-chips">
+      <span class="gp-chip">Data to <b><span class="dash-skeleton" data-draw="v" data-fmt="date" data-source="latest" data-field="date" data-row="0">—</span></b></span>
+      <span class="gp-chip">FTP <b><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="thresholds" data-field="ftp_w" data-row="0">—</span></b> W</span>
+      <span class="gp-chip">Run threshold <b><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="profile" data-field="run_lthr_bpm" data-row="0">—</span></b> bpm · <b><span class="dash-skeleton" data-draw="v" data-fmt="text" data-source="thresholds" data-field="run_threshold_pace" data-row="0">—</span></b> /km</span>
+    </div>
     <h2 class="gp-section" id="h-last7">Last 7 days</h2>
     <div class="gp-tiles" id="ov-last7">
       <div class="gp-tile plain">
