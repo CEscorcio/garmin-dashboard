@@ -1,6 +1,6 @@
 // Offline support: the app files are served from cache and refreshed in the background;
 // the data files are fetched fresh when online and fall back to the last copy offline.
-const CACHE = 'garmin-dashboard-v3';
+const CACHE = 'garmin-dashboard-v4';
 const SHELL = ['./', 'index.html', 'theme.css', 'dashboard.css', 'runtime.js', 'dashboard.js', 'vendor/d3.min.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const DATA = ['activities', 'all_sessions', 'body_battery', 'daily_load', 'health', 'health_long', 'profile', 'run_history', 'sleep', 'zones']
