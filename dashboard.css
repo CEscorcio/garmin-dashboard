@@ -262,3 +262,4 @@
 .gp .gp-wh .dash-skeleton::after { opacity: .15; }
 @media (max-width: 40rem) { .gp-wh-sub, .gp-wh-main .gp-wh-status { display: none; } }
 .gp-wh-unit { white-space: nowrap; }
+.gp-today-chips { margin-bottom: calc(-1 * var(--cds-gap-sm)); }
