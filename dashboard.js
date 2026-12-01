@@ -1597,6 +1597,43 @@
     });
   }
 
+  // ---------- Today: separate ring dials ----------
+  const WH_REC = { green: '--wh-green', amber: '--wh-amber', red: '--wh-red' };
+  const whZone = (v) => (v > 1.5 ? 'Risk' : v > 1.3 ? 'Caution' : v >= 0.8 ? 'Optimal' : 'Recovery');
+  const WH_ZONE = { Recovery: '--wh-strain', Optimal: '--wh-strain', Caution: '--wh-amber', Risk: '--wh-red' };
+  const whSeen = new WeakSet();
+  dash.draw('wh-ring', (el) => {
+    const d = dash.data('recovery_today');
+    const r = d.status === 'ok' && d.data.length ? d.data[0] : null;
+    const k = el.dataset.k;
+    const val = !r ? null : k === 'sleep' ? r.sleep : k === 'recovery' ? r.recovery_pct : r.acwr;
+    const frac = val == null || !Number.isFinite(Number(val)) ? 0 : Math.max(0, Math.min(1, k === 'strain' ? val / 2 : val / 100));
+    const color = !r ? 'var(--wh-track)' : k === 'sleep' ? 'var(--wh-sleep)' : k === 'recovery' ? `var(${WH_REC[r.status] || '--wh-green'})` : `var(${WH_ZONE[whZone(val)]})`;
+    const size = 200, sw = k === 'recovery' ? 13 : 11, rad = size / 2 - sw / 2 - 4;
+    let svg = d3.select(el).select('svg');
+    if (svg.empty()) svg = d3.select(el).append('svg');
+    svg.attr('viewBox', `0 0 ${size} ${size}`).attr('role', 'img')
+      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Recovery', strain: 'Workload ratio' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : ' of 100')));
+    svg.selectAll('*').remove();
+    const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
+    const arc = d3.arc().innerRadius(rad - sw / 2).outerRadius(rad + sw / 2).cornerRadius(sw / 2).startAngle(0);
+    g.append('path').attr('d', arc.endAngle(2 * Math.PI)()).style('fill', 'var(--wh-track)');
+    if (!r || frac <= 0) return;
+    const end = 2 * Math.PI * Math.min(0.999, frac);
+    const p = g.append('path').style('fill', color).style('filter', `drop-shadow(0 0 6px ${color})`);
+    const animate = !whSeen.has(el) && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    whSeen.add(el);
+    if (animate) p.transition().duration(900).ease(d3.easeCubicOut).attrTween('d', () => (t) => arc.endAngle(end * t)());
+    else p.attr('d', arc.endAngle(end)());
+  });
+  function syncWhoop() {
+    const R = dash.data('recovery_today');
+    const r = R.status === 'ok' && R.data.length ? R.data[0] : null;
+    const zone = r && Number.isFinite(r.acwr) ? whZone(r.acwr) : null;
+    document.querySelectorAll('#gp [data-zone]').forEach((el) => { el.hidden = el.dataset.zone !== zone; });
+    document.querySelectorAll('#gp .gp-wh').forEach((c) => c.style.setProperty('--wh-rec', r && WH_REC[r.status] ? `var(${WH_REC[r.status]})` : ''));
+  }
+
   // ---------- Today: recovery rings, training scale, value cards ----------
   dash.draw('hero-rings', (el) => {
     const d = dash.data('recovery_today');
@@ -2164,5 +2201,5 @@
   window.addEventListener('beforeprint', () => PAGES.forEach((p) => { const s = document.getElementById(p); if (s) s.hidden = false; }));
   window.addEventListener('afterprint', () => show(PAGES.find((p) => document.getElementById('tab-' + p)?.getAttribute('aria-selected') === 'true') || 'today', false));
 
-  dash.onData(() => { syncRanges(); syncReadiness(); syncLast7(); syncTints(); });
+  dash.onData(() => { syncRanges(); syncReadiness(); syncLast7(); syncTints(); syncWhoop(); });
 })();

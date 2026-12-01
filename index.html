@@ -54,20 +54,35 @@
 
   <!-- ============ TODAY ============ -->
   <section class="gp-page" id="today" role="tabpanel" aria-labelledby="tab-today">
-    <article class="gp-card gp-hero" id="card-ready" data-source="recovery_today">
-      <div class="gp-hero-dial">
-        <div class="gp-hero-rings" data-draw="hero-rings" data-source="recovery_today"></div>
-        <div class="gp-hero-center">
-          <span class="gp-hero-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="recovery_pct" data-row="0">—</span></span>
-          <span class="gp-hero-status"><i class="gp-hero-dot"></i><span data-rec="green" hidden>Well recovered</span><span data-rec="amber" hidden>Moderately recovered</span><span data-rec="red" hidden>Not recovered</span></span>
+    <article class="gp-card gp-hero gp-wh" id="card-ready" data-source="recovery_today">
+      <div class="gp-wh-head"><h2>Recovery today</h2><span class="gp-wh-date"><span class="" data-draw="v" data-fmt="date" data-source="recovery_today" data-field="date" data-row="0">—</span></span></div>
+      <div class="gp-wh-dials">
+        <div class="gp-wh-dial" id="dial-sleep">
+          <div class="gp-wh-ring" data-draw="wh-ring" data-k="sleep" data-source="recovery_today"></div>
+          <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="sleep" data-row="0">—</span></span><span class="gp-wh-unit">score</span></div>
+          <span class="gp-wh-label">Sleep</span>
+          <span class="gp-wh-sub"><span class="" data-draw="v" data-fmt="hm" data-source="today_values" data-field="value" data-where="metric=sleep_h">—</span> asleep</span>
+        </div>
+        <div class="gp-wh-dial gp-wh-main" id="dial-recovery">
+          <div class="gp-wh-ring" data-draw="wh-ring" data-k="recovery" data-source="recovery_today"></div>
+          <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="recovery_pct" data-row="0">—</span><small>%</small></span><span class="gp-wh-unit gp-wh-status"><span data-rec="green" hidden>Well recovered</span><span data-rec="amber" hidden>Moderate</span><span data-rec="red" hidden>Not recovered</span></span></div>
+          <span class="gp-wh-label">Recovery</span>
+          <span class="gp-wh-sub">4 signals, 0–100</span>
+        </div>
+        <div class="gp-wh-dial" id="dial-strain">
+          <div class="gp-wh-ring" data-draw="wh-ring" data-k="strain" data-source="recovery_today"></div>
+          <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="acwr" data-row="0">—</span></span><span class="gp-wh-unit"><span data-zone="Recovery" hidden>Low</span><span data-zone="Optimal" hidden>Optimal</span><span data-zone="Caution" hidden>Caution</span><span data-zone="Risk" hidden>High risk</span></span></div>
+          <span class="gp-wh-label">Strain</span>
+          <span class="gp-wh-sub">Workload ratio, of 2.0</span>
         </div>
       </div>
-      <div class="gp-hero-body">
-        <div class="gp-card-head"><h2>Recovery today</h2><span class="gp-sub"><span class="" data-draw="v" data-fmt="date" data-source="recovery_today" data-field="date" data-row="0">—</span></span></div>
-        <p class="gp-ready-msg"><span data-plan="quality" hidden>Well recovered and fresh: a hard session fits today.</span><span data-plan="easy" hidden>Reasonably recovered: an easy or moderate aerobic session suits today.</span><span data-plan="recovery" hidden>Your body is ready, but fatigue from recent training is high: keep today easy.</span><span data-plan="rest" hidden>Not recovered: rest or very light movement today.</span></p>
-        <div class="gp-ready-chips"><span class="gp-chip"><i data-c="3"></i><span>Sleep score <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="sleep" data-row="0">—</span></b></span></span><span class="gp-chip"><i data-c="2"></i><span>Body Battery peak <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="bb_high" data-row="0">—</span></b></span></span><span class="gp-chip"><i data-c="1"></i><span>Resting HR <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr" data-row="0">—</span></b> bpm (<span data-draw="sign" data-sign="recovery_today|rhr_delta|"></span><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr_delta" data-row="0">—</span> vs baseline)</span></span><span class="gp-chip"><i data-c="0"></i><span>Workload ratio <b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="acwr" data-row="0">—</span></b></span></span></div>
-        <details class="gp-more"><summary>How recovery is scored</summary><p class="gp-note">The average of four signals, each scored 0–100: sleep score; Body Battery peak; resting heart rate against your 30-day baseline (100 at 1 bpm or more below it, 0 at 5 bpm or more above); and workload ratio (100 from 0.8 to 1.3, falling to 0 at 0.5 and at 1.7). Each ring shows one signal, outer to inner in the order above. Green from 67%, amber from 34%, red below.</p></details>
+      <p class="gp-ready-msg"><span data-plan="quality" hidden>Well recovered and fresh: a hard session fits today.</span><span data-plan="easy" hidden>Reasonably recovered: an easy or moderate aerobic session suits today.</span><span data-plan="recovery" hidden>Your body is ready, but fatigue from recent training is high: keep today easy.</span><span data-plan="rest" hidden>Not recovered: rest or very light movement today.</span></p>
+      <div class="gp-wh-stats">
+        <div class="gp-wh-stat"><span class="gp-wh-k">Body Battery peak</span><b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="bb_high" data-row="0">—</span></b></div>
+        <div class="gp-wh-stat"><span class="gp-wh-k">Resting heart rate</span><b><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr" data-row="0">—</span> bpm</b><span class="gp-wh-d">(<span data-draw="sign" data-sign="recovery_today|rhr_delta|"></span><span class="" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="rhr_delta" data-row="0">—</span> vs baseline)</span></div>
+        <div class="gp-wh-stat"><span class="gp-wh-k">Form (TSB)</span><b><span class="" data-draw="v" data-fmt="n" data-source="latest" data-field="tsb" data-row="0">—</span></b></div>
       </div>
+      <details class="gp-more"><summary>How these are scored</summary><p class="gp-note">Recovery is the average of four signals, each scored 0–100: sleep score; Body Battery peak; resting heart rate against your 30-day baseline (100 at 1 bpm or more below it, 0 at 5 bpm or more above); and workload ratio (100 from 0.8 to 1.3, falling to 0 at 0.5 and at 1.7). Green from 67%, amber from 34%, red below. Strain is your acute:chronic workload ratio, the last 7 days’ load against your weekly average over 28 days, drawn on a scale to 2.0: 0.8–1.3 is optimal, above 1.5 high risk.</p></details>
     </article>
 
     <article class="gp-card gp-train" id="card-train" data-source="training_today">
