@@ -1,6 +1,6 @@
 {
-  "name": "Garmin performance & recovery",
-  "short_name": "Recovery",
+  "name": "Garmin Recovery",
+  "short_name": "Garmin Recovery",
   "description": "Training load, recovery and sleep from Garmin.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-# Garmin performance & recovery
+# Garmin Recovery
 
 A static dashboard of my Garmin Connect data (runs, rides, training load, sleep and recovery), Oct 2025 – Nov 2026.
 

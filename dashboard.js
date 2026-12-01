@@ -1590,7 +1590,8 @@
     document.querySelectorAll('#gp [data-plan]').forEach((el) => { el.hidden = el.dataset.plan !== plan; });
     document.querySelectorAll('#gp [data-rec]').forEach((el) => { el.hidden = el.dataset.rec !== rec; });
     document.querySelectorAll('#gp .gp-hero').forEach((c) => c.style.setProperty('--gp-ready', rec ? COL[rec] : ''));
-    document.querySelectorAll('#gp .gp-ready-msg, #gp .gp-train-name').forEach((m) => m.classList.toggle('dash-skeleton', T.status === 'loading' || R.status === 'loading'));
+    document.querySelectorAll('#gp .gp-adv-head, #gp .gp-train-name').forEach((m) => m.classList.toggle('dash-skeleton', T.status === 'loading' || R.status === 'loading'));
+    document.querySelectorAll('#gp .gp-advice').forEach((c) => ['quality', 'easy', 'recovery', 'rest'].forEach((p) => c.classList.toggle('gp-adv-' + p, p === plan)));
     document.querySelectorAll('#gp [data-c]:not(.gp-sw):not(.gp-spark)').forEach((el) => {
       const c = C[Number(el.dataset.c) % C.length];
       if (el.matches('i, .gp-vdot')) el.style.background = c; else el.style.setProperty('--gp-c', c);
@@ -2186,22 +2187,29 @@
   const MONTHLY = new Set(['c-sportmix', 'c-best', 'c-ftp']);
 
   // ---------- tabs ----------
-  const PAGES = ['today', 'training', 'run', 'bike', 'recovery', 'calendar'];
-  const OLD = { overview: 'today', health: 'recovery', 'training-load': 'training', zones: 'run' };
+  const PAGES = ['today', 'training', 'run', 'bike', 'calendar', 'sleep', 'health'];
+  const TOP = ['today', 'training', 'sleep', 'health'];
+  const TRAIN = ['training', 'run', 'bike', 'calendar'];
+  const OLD = { overview: 'today', recovery: 'health', 'training-load': 'training', zones: 'run' };
+  let current = 'today', lastTrain = 'training';
   function show(id, link) {
-    PAGES.forEach((p) => {
-      const sec = document.getElementById(p), tab = document.getElementById('tab-' + p);
-      if (sec) sec.hidden = p !== id;
-      if (tab) tab.setAttribute('aria-selected', String(p === id));
-    });
+    current = id;
+    if (TRAIN.includes(id)) lastTrain = id;
+    const top = TRAIN.includes(id) ? 'training' : id;
+    PAGES.forEach((p) => { const sec = document.getElementById(p); if (sec) sec.hidden = p !== id; });
+    TOP.forEach((t) => { const b = document.getElementById('tab-' + t); if (b) b.setAttribute('aria-selected', String(t === top)); });
+    TRAIN.forEach((t) => { const b = document.getElementById('sub-' + t); if (b) b.setAttribute('aria-pressed', String(t === id)); });
+    const sub = document.getElementById('gp-subtabs'); if (sub) sub.hidden = top !== 'training';
     if (link) { dash.setLink(id); dash.draw && requestAnimationFrame(() => window.dispatchEvent(new Event('dash:redraw'))); }
   }
-  PAGES.forEach((p) => document.querySelectorAll('#tab-' + p).forEach((t) => t.addEventListener('click', () => show(p, true))));
+  ['today', 'sleep', 'health'].forEach((p) => document.querySelectorAll('#tab-' + p).forEach((t) => t.addEventListener('click', () => show(p, true))));
+  document.querySelectorAll('#tab-training').forEach((t) => t.addEventListener('click', () => show(lastTrain, true)));
+  TRAIN.forEach((p) => document.querySelectorAll('#sub-' + p).forEach((t) => t.addEventListener('click', () => show(p, true))));
   const start = OLD[location.hash.slice(1)] || location.hash.slice(1);
   show(PAGES.includes(start) ? start : 'today', false);
 
   window.addEventListener('beforeprint', () => PAGES.forEach((p) => { const s = document.getElementById(p); if (s) s.hidden = false; }));
-  window.addEventListener('afterprint', () => show(PAGES.find((p) => document.getElementById('tab-' + p)?.getAttribute('aria-selected') === 'true') || 'today', false));
+  window.addEventListener('afterprint', () => show(current, false));
 
   dash.onData(() => { syncRanges(); syncReadiness(); syncLast7(); syncTints(); syncWhoop(); });
 })();
