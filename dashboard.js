@@ -179,7 +179,7 @@
   });
 
   dash.calc('health_long_stats', {
-    title: 'Recovery trends, 12 months',
+    title: 'Readiness trends, 12 months',
     description: 'Daily Body Battery high and low, resting heart rate and sleep score, with trailing 7-day averages and a 30-day normal range (average ± 1 standard deviation) for resting HR and sleep score.',
     inputs: ['health_long'],
     fn: (health_long) => {
@@ -332,29 +332,6 @@
     fn: (pmc) => pmc.map((r, i) => ({ date: r.date, ctl: r.ctl, ramp: i >= 7 ? Math.round((r.ctl - pmc[i - 7].ctl) * 10) / 10 : null })).filter((r) => r.ramp != null),
   });
 
-  dash.calc('readiness', {
-    title: 'Readiness today',
-    description: 'Scores the latest day: sleep score (80+ good, 60+ fair), resting HR minus its 30-day baseline (up to +1 bpm good, +3 fair), Body Battery peak (75+ good, 50+ fair) and workload ratio (0.8–1.3 good, 0.6–1.5 fair). Good = 2, fair = 1, poor = 0. Green from 85% of the points; red below 50%, or below 75% with any poor signal; amber otherwise.',
-    inputs: ['health_long_stats', 'latest'],
-    fn: (health_long_stats, latest) => {
-      const s = health_long_stats[health_long_stats.length - 1] || {};
-      const L = latest[0] || {};
-      const ok = (v) => v != null && Number.isFinite(v);
-      const grade = (v, good, fair) => (ok(v) ? (good(v) ? 2 : fair(v) ? 1 : 0) : null);
-      const rhrDelta = ok(s.rhr) && ok(s.rhr_base) ? Math.round((s.rhr - s.rhr_base) * 10) / 10 : null;
-      const g = {
-        sleep_grade: grade(s.sleep, (v) => v >= 80, (v) => v >= 60),
-        rhr_grade: grade(rhrDelta, (v) => v <= 1, (v) => v <= 3),
-        bb_grade: grade(s.bb_high, (v) => v >= 75, (v) => v >= 50),
-        acwr_grade: grade(L.acwr, (v) => v >= 0.8 && v <= 1.3, (v) => v >= 0.6 && v <= 1.5),
-      };
-      const vals = Object.values(g).filter((v) => v != null);
-      const points = vals.reduce((a, b) => a + b, 0), max = vals.length * 2;
-      const share = max ? points / max : 0;
-      const status = share >= 0.85 ? 'green' : share < 0.5 || (vals.includes(0) && share < 0.75) ? 'red' : 'amber';
-      return [{ date: s.date, sleep_score: s.sleep, rhr: s.rhr, rhr_base: s.rhr_base, rhr_delta: rhrDelta, bb_high: s.bb_high, acwr: L.acwr, ...g, points, max_points: max, status }];
-    },
-  });
 
   dash.calc('efficiency', {
     title: 'Aerobic efficiency',
@@ -402,23 +379,6 @@
     },
   });
 
-  dash.calc('best_recent', {
-    title: 'Best efforts, last 90 days',
-    description: 'Fastest 1 km, 5 km, 10 km and half-marathon split in runs from the last 90 days of data, as time.',
-    inputs: ['activities'],
-    fn: (activities) => {
-      const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
-      const end = Math.max(...activities.map((a) => day(a.date)));
-      const fmt = (s) => { if (!s) return ''; const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = Math.round(s % 60); return (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm)) + ':' + String(ss).padStart(2, '0'); };
-      const out = {};
-      ['1k', '5k', '10k', 'half'].forEach((d) => {
-        let b = null;
-        activities.forEach((a) => { const v = Number(a['best_' + d + '_s']); if (a.sport === 'run' && end - day(a.date) < 90 && v > 0 && (b == null || v < b)) b = v; });
-        out['best_' + d + '_s'] = b; out['best_' + d] = fmt(b);
-      });
-      return [out];
-    },
-  });
 
   dash.calc('power_curve', {
     title: 'Power curve, 90 days',
@@ -631,7 +591,7 @@
   });
 
   dash.calc('recovery_today', {
-    title: 'Recovery today',
+    title: 'Readiness today',
     description: 'The latest day of the daily recovery score, with its four signals.',
     inputs: ['recovery_daily'],
     fn: (recovery_daily) => recovery_daily.filter((r) => r.recovery_pct != null).slice(-1),
@@ -648,6 +608,38 @@
       const plan = r.recovery_pct < 34 ? 'rest' : tsb != null && tsb < -25 ? 'recovery' : r.recovery_pct < 67 || (tsb != null && tsb < -10) ? 'easy' : 'quality';
       const te = { rest: [0, 1], recovery: [1, 2], easy: [2, 3], quality: [3.5, 4.5] }[plan];
       return [{ date: r.date, plan, te_lo: te[0], te_hi: te[1], recovery_pct: r.recovery_pct, tsb }];
+    },
+  });
+
+  dash.calc('my_day', {
+    title: 'My day',
+    description: 'The latest day of data: the night of sleep ending that morning (time asleep, score, bed and wake time) and each activity recorded that day (training load, duration, distance, Training Effect).',
+    inputs: ['activities', 'sleep', 'latest'],
+    fn: (activities, sleep, latest) => {
+      const day = latest[0] ? String(latest[0].date).slice(0, 10) : null;
+      if (!day) return [];
+      const rows = [];
+      const s = sleep.find((r) => String(r.date).slice(0, 10) === day);
+      if (s) {
+        const h = (+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0);
+        rows.push({ date: day, kind: 'sleep', name: 'Sleep', value: `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`, detail: s.score != null ? `Score ${s.score}` : '', t1: s.bed_time || '', t2: s.wake_time || '', order: 0 });
+      }
+      activities.filter((a) => String(a.date).slice(0, 10) === day).forEach((a, i) => {
+        const kind = a.sport === 'run' ? 'run' : a.sport === 'bike' ? 'bike' : 'other';
+        const name = kind === 'run' ? (a.type === 'indoor' ? 'Indoor run' : 'Run') : kind === 'bike' ? (a.type === 'indoor' ? 'Indoor ride' : 'Ride') : a.name || a.sport;
+        rows.push({ date: day, kind, name, value: a.load != null ? String(Math.round(a.load)) : '—', detail: ['Load', a.training_effect].filter(Boolean).join(' · '), t1: a.duration_min != null ? `${Math.round(a.duration_min)} min` : '', t2: a.distance_km ? `${Math.round(a.distance_km * 10) / 10} km` : '', order: 1 + i });
+      });
+      return rows;
+    },
+  });
+
+  dash.calc('last_night', {
+    title: 'Last night',
+    description: 'The latest night from your sleep data: when you fell asleep and woke (local time), hours asleep (deep + REM + light) and sleep score.',
+    inputs: ['sleep'],
+    fn: (sleep) => {
+      const s = sleep[sleep.length - 1];
+      return s ? [{ date: s.date, bed_time: s.bed_time, wake_time: s.wake_time, asleep_h: (+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0), score: s.score }] : [];
     },
   });
 
@@ -1020,9 +1012,7 @@
     const y0 = 10, y1 = H - 26;
     const y = d3.scaleLinear([0, Math.max(2, d3.max(rows, (r) => r.acwr))], [y1, y0]).nice();
     const t = y.ticks(5);
-    const lastV = rows.length ? rows[rows.length - 1].acwr : 0;
-    const endLabel = 'ACWR ' + f2(lastV);
-    const x0 = textW(svg, t.map(f1)) + 10, x1 = w - textW(svg, [endLabel], 'gp-end') - 18;
+    const x0 = textW(svg, t.map(f1)) + 10, x1 = w - 8;
     const x = d3.scaleUtc(d3.extent(rows, (r) => r.d), [x0, x1]);
     const top = y.domain()[1];
     const BANDS = [[0, 0.8, '#4a9fd8', 'Recovery'], [0.8, 1.3, 'var(--color-ok)', 'Optimal'], [1.3, 1.5, 'var(--color-warn)', 'Caution'], [1.5, top, 'var(--color-bad)', 'Risk']];
@@ -1036,7 +1026,6 @@
     const zoneOf = (v) => (v > 1.5 ? 'Risk' : v > 1.3 ? 'Caution' : v >= 0.8 ? 'Optimal' : 'Recovery');
     const zoneColor = { Recovery: '#4a9fd8', Optimal: 'var(--color-ok)', Caution: 'var(--color-warn)', Risk: 'var(--color-bad)' };
     const last = rows[rows.length - 1];
-    if (last) svg.append('text').attr('class', 'gp-end').attr('x', x1 + 10).attr('y', y(last.acwr)).attr('dy', '0.32em').style('font-weight', 'var(--cds-font-weight-medium)').text(endLabel);
     if (last) svg.append('circle').attr('cx', x(last.d)).attr('cy', y(last.acwr)).attr('r', 4).style('fill', zoneColor[zoneOf(last.acwr)]).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
     xLabels(svg, x.ticks(Math.max(2, Math.floor((x1 - x0) / 80))), (d) => x(d), fDay, y1, x0, x1, w);
     hover({ el, svg, rows, xOf: (r) => x(r.d), x0, x1, y0, y1, title: (r) => fLong(r.d), series: [
@@ -1067,7 +1056,7 @@
     xLabels(svg, x.ticks(Math.max(2, Math.floor((x1 - x0) / 80))), (d) => x(d), fDay, y1, x0, x1, w);
     hover({ el, svg, rows, xOf: (r) => x(r.d), x0, x1, y0, y1, title: (r) => fLong(r.d), series: [
       { name: 'Monotony', color: C[1], value: (r) => r.monotony, y: (r) => yR(r.monotony), fmt: f2 },
-      { name: 'Strain', color: 'var(--cds-chart-muted)', value: (r) => r.strain, fmt: f0 },
+      { name: 'Load × monotony', color: 'var(--cds-chart-muted)', value: (r) => r.strain, fmt: f0 },
       { name: '7-day load', color: 'var(--cds-chart-muted)', value: (r) => r.week_load, fmt: f0 },
     ] });
   }
@@ -1616,7 +1605,7 @@
     let svg = d3.select(el).select('svg');
     if (svg.empty()) svg = d3.select(el).append('svg');
     svg.attr('viewBox', `0 0 ${size} ${size}`).attr('role', 'img')
-      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Recovery', strain: 'Workload ratio', bb: 'Body Battery peak', stress: 'Average stress' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : ' of 100')));
+      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Readiness', strain: 'Load ratio', bb: 'Body Battery peak', stress: 'Average stress' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : ' of 100')));
     svg.selectAll('*').remove();
     const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
     const arc = d3.arc().innerRadius(rad - sw / 2).outerRadius(rad + sw / 2).cornerRadius(sw / 2).startAngle(0);
@@ -1629,7 +1618,7 @@
     if (animate) p.transition().duration(900).ease(d3.easeCubicOut).attrTween('d', () => (t) => arc.endAngle(end * t)());
     else p.attr('d', arc.endAngle(end)());
   });
-  function syncWhoop() {
+  function syncRings() {
     const R = dash.data('recovery_today');
     const r = R.status === 'ok' && R.data.length ? R.data[0] : null;
     const zone = r && Number.isFinite(r.acwr) ? whZone(r.acwr) : null;
@@ -1638,25 +1627,6 @@
   }
 
   // ---------- Today: recovery rings, training scale, value cards ----------
-  dash.draw('hero-rings', (el) => {
-    const d = dash.data('recovery_today');
-    const r = d.status === 'ok' && d.data.length ? d.data[0] : null;
-    const size = 240, cx = size / 2, sw = 11, gap = 5;
-    let svg = d3.select(el).select('svg');
-    if (svg.empty()) svg = d3.select(el).append('svg');
-    svg.attr('viewBox', `0 0 ${size} ${size}`).attr('width', '100%').attr('height', '100%').attr('role', 'img');
-    svg.selectAll('*').remove();
-    const rings = [['sleep_s', 3, 'Sleep score'], ['bb_s', 2, 'Body Battery peak'], ['rhr_s', 1, 'Resting heart rate'], ['acwr_s', 0, 'Workload ratio']];
-    svg.attr('aria-label', r ? 'Recovery ' + r.recovery_pct + '%: ' + rings.map(([k, , n]) => n + ' ' + (r[k] == null ? 'no data' : r[k] + ' of 100')).join(', ') : 'Recovery: no data');
-    rings.forEach(([k, ci, name], i) => {
-      const rad = cx - sw / 2 - 2 - i * (sw + gap);
-      const arc = d3.arc().innerRadius(rad - sw / 2).outerRadius(rad + sw / 2).cornerRadius(sw / 2).startAngle(0);
-      svg.append('path').attr('transform', `translate(${cx},${cx})`).attr('d', arc.endAngle(2 * Math.PI)()).style('fill', 'var(--cds-chart-grid)');
-      const val = r && r[k] != null ? r[k] : 0;
-      if (val > 0) svg.append('path').attr('transform', `translate(${cx},${cx})`).attr('d', arc.endAngle(2 * Math.PI * Math.min(0.999, val / 100))()).style('fill', C[ci % C.length]).append('title').text(name + ': ' + val);
-    });
-    el.classList.toggle('dash-skeleton', d.status === 'loading');
-  });
 
   dash.draw('te-scale', (el) => {
     const d = dash.data('training_today');
@@ -2049,7 +2019,7 @@
   dash.draw('c-wk-rec', (el) => {
     const d = dash.data('recovery_daily');
     const st = new Map(d.status === 'ok' ? d.data.map((r) => [r.date, r.status]) : []);
-    weekChart(el, ['recovery_daily', 'health_long_stats'], mapOf('recovery_daily', 'recovery_pct'), { type: 'bar', max: 100, label: 'Recovery', fmt: (v) => f0(v) + '%', color: (p) => READY_COL[st.get(d3.utcFormat('%Y-%m-%d')(p.d))] || C[0] });
+    weekChart(el, ['recovery_daily', 'health_long_stats'], mapOf('recovery_daily', 'recovery_pct'), { type: 'bar', max: 100, label: 'Readiness', fmt: (v) => f0(v) + '%', color: (p) => READY_COL[st.get(d3.utcFormat('%Y-%m-%d')(p.d))] || C[0] });
   });
   dash.draw('c-wk-rhr', (el) => weekChart(el, ['health_rolling', 'health_long_stats'], mapOf('health_rolling', 'rhr'), { type: 'line', pad: 3, label: 'Resting heart rate', fmt: f0 }));
   dash.draw('c-wk-resp', (el) => weekChart(el, ['respiration', 'health_long_stats'], mapOf('respiration', 'brpm'), { type: 'line', pad: 1, label: 'Respiratory rate', fmt: (v) => (Number.isInteger(v) ? f0(v) : f1(v)) }));
@@ -2073,6 +2043,22 @@
   dash.draw('cons-n', (el) => {
     const rows = consRows();
     el.textContent = rows ? fN(rows.filter((r) => consBand(r.consistency_pct) === el.dataset.k).length) : '—';
+  });
+  dash.draw('myday', (el) => {
+    const d = dash.data('my_day');
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    const rows = d.status === 'ok' ? d.data : [];
+    const ic = { sleep: 'moon', run: 'run', bike: 'bike', other: 'bolt' };
+    const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+    if (!rows.length) { el.replaceChildren(mk('p', 'gp-note', d.status === 'loading' ? '' : 'Nothing recorded for this day yet.')); return; }
+    el.replaceChildren(...rows.map((r) => {
+      const row = mk('div', 'gp-md-row gp-md-' + r.kind);
+      const badge = mk('span', 'gp-md-badge'); badge.append(icon(ic[r.kind]), mk('b', '', r.value));
+      const name = mk('span', 'gp-md-name'); name.append(mk('b', '', r.name), mk('small', '', r.detail));
+      const time = mk('span', 'gp-md-time'); time.append(mk('span', '', r.t1), mk('span', '', r.t2));
+      row.append(badge, name, time, mk('i', 'gp-md-bar'));
+      return row;
+    }));
   });
   dash.draw('cons-bar', (el) => {
     const rows = consRows() || [];
@@ -2211,5 +2197,5 @@
   window.addEventListener('beforeprint', () => PAGES.forEach((p) => { const s = document.getElementById(p); if (s) s.hidden = false; }));
   window.addEventListener('afterprint', () => show(current, false));
 
-  dash.onData(() => { syncRanges(); syncReadiness(); syncLast7(); syncTints(); syncWhoop(); });
+  dash.onData(() => { syncRanges(); syncReadiness(); syncLast7(); syncTints(); syncRings(); });
 })();
