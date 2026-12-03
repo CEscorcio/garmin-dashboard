@@ -11,6 +11,7 @@
     profile: 'data/profile.csv',
     run_history: 'data/run_history.csv',
     sleep: 'data/sleep.csv',
+    hrv: 'data/hrv.csv',
     zone_config: 'data/zones.csv',
   };
 

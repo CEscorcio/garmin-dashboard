@@ -11,14 +11,12 @@
   const f1 = d3.format(',.1f');
   const f2 = d3.format('.2f');
   const RANGE_DAYS = { '1D': 1, '1W': 7, '1M': 30, '6M': 182, '1Y': 365 };
-  // Each chart keeps its own range, stored as a filter named range_<chart id>.
   const RANGE_DEFAULT = { 'c-longterm': '1Y', 'c-run-year': '1Y', 'c-run-intensity': '1Y', 'c-pmc90': '6M', 'c-ramp': '6M', 'c-sportmix': '1Y', 'c-best': '1Y', 'c-ftp': '1Y', 'c-eff': '6M', 'c-form': '6M', 'c-consistency': '1Y', 'c-loadsafety': '1Y', 'c-sleepcons': '6M' };
   const pkey = (id) => 'range_' + id.replace(/-/g, '_');
   const rangeOf = (id) => { const v = dash.params()[pkey(id)]; return RANGE_DAYS[v] ? v : (RANGE_DEFAULT[id] || '1M'); };
   let curChart = null;
   const rangeKey = () => rangeOf(curChart || '');
   const scoped = (id, fn) => { const prev = curChart; curChart = id; try { fn(); } finally { curChart = prev; } };
-  // Rows within the selected window, counted back from the latest date in those rows; never fewer than minDays.
   function inRange(rows, dOf, minDays = 7) {
     if (!rows.length) return rows;
     const end = d3.max(rows, dOf);
@@ -26,10 +24,9 @@
     return rows.filter((r) => dOf(r) >= start);
   }
 
-  // ---------- calculations ----------
   dash.calc('pmc', {
     title: 'Fitness, fatigue and form',
-    description: 'Daily CTL (42-day) and ATL (7-day) weighted averages of training load, TSB = CTL − ATL, ACWR = load in the last 7 days ÷ average weekly load over the last 28 days (as on intervals.icu), and Foster monotony and strain over the last 7 days.',
+    description: 'Daily CTL (42-day) and ATL (7-day) load averages, TSB = CTL − ATL, ACWR = 7-day load ÷ average weekly load over 28 days, and 7-day Foster monotony.',
     inputs: ['daily_load'],
     fn: (daily_load) => {
       const days = daily_load
@@ -180,7 +177,7 @@
 
   dash.calc('health_long_stats', {
     title: 'Readiness trends, 12 months',
-    description: 'Daily Body Battery high and low, resting heart rate and sleep score, with trailing 7-day averages and a 30-day normal range (average ± 1 standard deviation) for resting HR and sleep score.',
+    description: 'Daily Body Battery high/low, resting HR and sleep score, with 7-day averages and a 30-day normal range (mean ± 1 SD) for resting HR and sleep score.',
     inputs: ['health_long'],
     fn: (health_long) => {
       const num = (v) => (v === '' || v == null ? null : Number(v));
@@ -238,7 +235,7 @@
 
   dash.calc('calendar_sessions', {
     title: 'Session intensity',
-    description: 'Each run or ride with its intensity score: the time-weighted average heart-rate zone (1 = all Z1, 5 = all Z5), grouped as Recovery (under 1.15), Easy (under 1.6), Moderate (under 2.0), Hard (under 2.5) or Very hard. Cut-offs are set from the spread of your own sessions over the last year.',
+    description: 'Each run or ride with its time-weighted average HR zone (1–5), grouped Recovery <1.15, Easy <1.6, Moderate <2.0, Hard <2.5, else Very hard.',
     inputs: ['activities'],
     fn: (activities) => {
       const classes = [[1.15, 'Recovery'], [1.6, 'Easy'], [2.0, 'Moderate'], [2.5, 'Hard'], [Infinity, 'Very hard']];
@@ -260,7 +257,7 @@
 
   dash.calc('calendar_weeks', {
     title: 'Weekly summary',
-    description: 'Per Monday-to-Sunday week: total and per-sport time, distance and load, elevation, and fitness (CTL), fatigue (ATL) and form (TSB) on the last day of the week, with the change in fitness from the week before (ramp).',
+    description: 'Per Monday–Sunday week: time, distance and load by sport, elevation, and CTL, ATL and TSB on the last day, with the ramp from the week before.',
     inputs: ['activities', 'pmc'],
     fn: (activities, pmc) => {
       const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -335,7 +332,7 @@
 
   dash.calc('efficiency', {
     title: 'Aerobic efficiency',
-    description: 'Easy runs only (training effect Aerobic base or Recovery, at least 3 km, with heart rate): metres per minute divided by average heart rate, averaged per Monday-to-Sunday week, with that week’s average easy pace and heart rate.',
+    description: 'Easy runs (Aerobic base or Recovery, ≥3 km, with HR): metres per minute ÷ average HR, averaged per Monday–Sunday week, with that week’s easy pace and HR.',
     inputs: ['activities'],
     fn: (activities) => {
       const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -445,7 +442,7 @@
 
   dash.calc('last7', {
     title: 'Last 7 days vs 4-week average',
-    description: 'Run and ride distance, total training time, number of sessions and training load in the last 7 days of data, compared with the weekly average of the last 28 days (28-day total ÷ 4). Time, sessions and load count every sport.',
+    description: 'Distance, time, sessions and load in the last 7 days vs the 28-day weekly average (28-day total ÷ 4). Time, sessions and load count every sport.',
     inputs: ['activities', 'all_sessions'],
     fn: (activities, all_sessions) => {
       const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -565,12 +562,31 @@
     },
   });
 
+  dash.calc('hrv_daily', {
+    title: 'HRV (Whoop)',
+    description: 'Whoop HRV by wake-up date vs the mean of the previous 7 readings (needs 3): 100 at or above it, 0 at ≤75% of it. Also 7-night mean, 60-night baseline ± 1 SD and 7-night CV.',
+    inputs: ['hrv'],
+    fn: (hrv) => {
+      const rows = hrv.filter((r) => Number(r.hrv_ms) > 0).map((r) => ({ date: String(r.date).slice(0, 10), hrv: Number(r.hrv_ms) })).sort((a, b) => (a.date < b.date ? -1 : 1));
+      return rows.map((r, i) => {
+        const prev = rows.slice(Math.max(0, i - 7), i).map((p) => p.hrv);
+        const base = prev.length >= 3 ? Math.round(prev.reduce((a, b) => a + b, 0) / prev.length) : null;
+        const hrv_s = base ? Math.round(Math.max(0, Math.min(100, (100 * (r.hrv / base - 0.75)) / 0.25))) : null;
+        const w7 = rows.slice(Math.max(0, i - 6), i + 1).map((p) => p.hrv), w60 = rows.slice(Math.max(0, i - 59), i + 1).map((p) => p.hrv), m = d3.mean(w60), sd = d3.deviation(w60) || 0;
+        return { ...r, base, avg7: Math.round(d3.mean(w7)), lt: Math.round(m), lo: Math.round(m - sd), hi: Math.round(m + sd), cv7: w7.length > 2 ? Math.round((1000 * d3.deviation(w7)) / d3.mean(w7)) / 10 : null, hrv_s, status: hrv_s == null ? null : hrv_s >= 67 ? 'green' : hrv_s >= 34 ? 'amber' : 'red' };
+      });
+    },
+  });
+
+  dash.calc('hrv_today', { title: 'HRV last night', description: 'The latest HRV reading with its 7-reading average, and your normal range: mean ± 1 SD of all readings.', inputs: ['hrv_daily'], fn: (d) => { const v = d.map((r) => r.hrv), m = d3.mean(v), s = d3.deviation(v) || 0; return d.length ? [{ ...d[d.length - 1], lo: Math.round(m - s), hi: Math.round(m + s) }] : []; } });
+
   dash.calc('recovery_daily', {
     title: 'Daily recovery score',
-    description: 'Average of up to four 0–100 signals for each day: sleep score; Body Battery peak; resting heart rate against its 30-day baseline (100 at 1 bpm or more below it, 0 at 5 bpm or more above, straight line between); and workload ratio (100 from 0.8 to 1.3, falling to 0 at 0.5 and at 1.7). Green from 67%, amber from 34%, red below.',
-    inputs: ['health_long_stats', 'pmc'],
-    fn: (health_long_stats, pmc) => {
+    description: 'Mean of up to five 0–100 signals: sleep score; Body Battery peak; Whoop HRV vs its 7-reading average; resting HR vs 30-day baseline (100 at ≥1 bpm below, 0 at ≥5 above); workload ratio (100 at 0.8–1.3, 0 at 0.5 and 1.7). Green ≥67%, amber ≥34%.',
+    inputs: ['health_long_stats', 'pmc', 'hrv_daily'],
+    fn: (health_long_stats, pmc, hrv_daily) => {
       const acwr = new Map(pmc.map((p) => [p.date, p.acwr]));
+      const hv = new Map(hrv_daily.map((h) => [h.date, h.hrv_s]));
       const ok = (v) => v != null && Number.isFinite(v);
       const clamp = (v) => Math.max(0, Math.min(100, v));
       return health_long_stats.map((s) => {
@@ -578,6 +594,7 @@
         const a = acwr.has(s.date) ? acwr.get(s.date) : null;
         const sc = {
           sleep_s: ok(s.sleep) ? clamp(s.sleep) : null,
+          hrv_s: hv.get(String(s.date).slice(0, 10)) ?? null,
           bb_s: ok(s.bb_high) ? clamp(s.bb_high) : null,
           rhr_s: ok(rd) ? Math.round(clamp((100 * (5 - rd)) / 6)) : null,
           acwr_s: ok(a) && a > 0 ? Math.round(clamp(a < 0.8 ? (100 * (a - 0.5)) / 0.3 : a > 1.3 ? (100 * (1.7 - a)) / 0.4 : 100)) : null,
@@ -599,7 +616,7 @@
 
   dash.calc('training_today', {
     title: 'Suggested training today',
-    description: 'Session type from the latest recovery score and form (TSB): recovery below 34% means rest (Training Effect up to 1); otherwise TSB below −25 means a recovery session (TE 1–2); recovery below 67% or TSB below −10 means an easy endurance session (TE 2–3); otherwise a quality session (TE 3.5–4.5).',
+    description: 'From readiness and form (TSB): readiness <34% → rest (TE ≤1); TSB <−25 → recovery (TE 1–2); readiness <67% or TSB <−10 → easy (TE 2–3); else quality (TE 3.5–4.5).',
     inputs: ['recovery_today', 'latest'],
     fn: (recovery_today, latest) => {
       const r = recovery_today[0], L = latest[0];
@@ -613,7 +630,7 @@
 
   dash.calc('my_day', {
     title: 'My day',
-    description: 'The latest day of data: the night of sleep ending that morning (time asleep, score, bed and wake time) and each activity recorded that day (training load, duration, distance, Training Effect).',
+    description: 'Latest day: the night’s sleep (time asleep, score, bed and wake time) and each activity (load, duration, distance, Training Effect).',
     inputs: ['activities', 'sleep', 'latest'],
     fn: (activities, sleep, latest) => {
       const day = latest[0] ? String(latest[0].date).slice(0, 10) : null;
@@ -660,7 +677,7 @@
 
   dash.calc('today_values', {
     title: 'Your values today',
-    description: 'For sleep, resting heart rate, Body Battery peak, stress, steps and respiratory rate: the latest day with a value, the average of the 28 days before it, the difference (sleep in minutes), and a trend from the last 7 days against those 28 days (stable within 3%).',
+    description: 'Sleep, resting HR, Body Battery peak, stress, steps and breathing rate: latest value, previous 28-day average, difference and 7-day trend (stable within 3%).',
     inputs: ['daily_metrics'],
     fn: (daily_metrics) => {
       const ok = (v) => v != null && Number.isFinite(v);
@@ -699,7 +716,7 @@
 
   dash.calc('sleep_consistency', {
     title: 'Sleep consistency',
-    description: 'For each night, how closely the time you fell asleep and woke match each of the previous four nights: 100% minus the total difference in minutes as a share of 3 hours (never below 0), averaged over those nights.',
+    description: 'Per night: how closely sleep and wake times match each of the previous four nights (100% minus total difference as a share of 3 h, min 0), averaged.',
     inputs: ['sleep_timing'],
     fn: (sleep_timing) => sleep_timing.map((r, i) => {
       const prev = sleep_timing.slice(Math.max(0, i - 4), i);
@@ -711,7 +728,7 @@
 
   dash.calc('thresholds', {
     title: 'FTP and threshold pace',
-    description: 'Estimated FTP: 95% of your best 20-minute power in rides from the last 90 days of data. Estimated running threshold pace: pace at your running threshold heart rate, from a straight-line fit of pace against average heart rate over runs from the last 90 days.',
+    description: 'FTP: 95% of best 20-min power in rides from the last 90 days. Run threshold pace: pace at threshold HR from a linear fit of pace vs average HR over runs from the last 90 days.',
     inputs: ['activities', 'profile'],
     fn: (activities, profile) => {
       const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -732,7 +749,7 @@
 
   dash.calc('zones_live', {
     title: 'Training zones',
-    description: 'Running heart-rate zones as set on your Garmin. Cycling power zones from your current estimated FTP: Z1 up to 55%, Z2 56–75%, Z3 76–90%, Z4 91–105%, Z5 106–120%, Z6 121–150%, Z7 above 150%.',
+    description: 'Running HR zones from your Garmin; cycling power zones from estimated FTP: Z1 ≤55%, Z2 56–75%, Z3 76–90%, Z4 91–105%, Z5 106–120%, Z6 121–150%, Z7 >150%.',
     inputs: ['zone_config', 'thresholds'],
     fn: (zone_config, thresholds) => {
       const ftp = thresholds[0] && thresholds[0].ftp_w;
@@ -744,7 +761,6 @@
     },
   });
 
-  // ---------- helpers ----------
   const FMT = { abs: (v) => fN(Math.abs(Number(v))), n: (v) => fN(Number(v)), date: (v) => fLong(parseDay(String(v).slice(0, 10))), text: (v) => String(v),
     hm: (v) => { const m = Math.round(Number(v) * 60); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; },
     ts: (v) => { const d = new Date(String(v)); return Number.isNaN(+d) ? String(v) : d3.timeFormat('%a %-d %b, %H:%M')(d); } };
@@ -896,7 +912,6 @@
   const statusOf = { tsb: (v) => (v < -30 ? 'bad' : v < -10 ? 'warn' : 'ok'), acwr: (v) => (v > 1.5 ? 'bad' : v > 1.3 || v < 0.8 ? 'warn' : 'ok'), bb: (v) => (v < 25 ? 'bad' : v < 50 ? 'warn' : 'ok') };
   const statusColor = { ok: 'var(--color-ok)', warn: 'var(--color-warn)', bad: 'var(--color-bad)' };
 
-  // ---------- charts ----------
   function drawPMC(el, days) {
     if (!chartState(el, ['pmc'])) return;
     const H = 320;
@@ -1171,7 +1186,6 @@
     }));
   }
 
-  // Generic time chart: series = [{name, value, color, side: 'L'|'R', axisFmt, fmt, dots, line, faint}]
   function timeChart(el, ids, rows, series) {
     if (!chartState(el, ids)) return;
     series = series.filter((s) => s.tip || rows.some((r) => Number.isFinite(s.value(r))));
@@ -1188,8 +1202,8 @@
     const side = (s) => series.filter((x) => x.side === s && !x.tip);
     const scale = (ss) => {
       const vals = rows.flatMap((r) => ss.map((s) => s.value(r))).filter(Number.isFinite);
-      const e = d3.extent(vals); const p = (e[1] - e[0]) * 0.15 || 1;
-      const sc = d3.scaleLinear([e[0] - p, e[1] + p], [y1, y0]).nice();
+      const e = d3.extent(vals); if (ss.some((s) => s.bars)) e[0] = 0; const p = (e[1] - e[0]) * 0.15 || 1;
+      const sc = d3.scaleLinear([e[0] >= 0 ? Math.max(0, e[0] - p) : e[0] - p, e[1] + p], [y1, y0]).nice();
       if (ss.some((s) => s.invert)) sc.domain(sc.domain().slice().reverse());
       return sc;
     };
@@ -1203,7 +1217,9 @@
     if (yR) yLabels(svg, yR, rt, rf, x1 + 6, 'start');
     const yOf = (s) => (s.side === 'L' ? yL : yR);
     series.filter((s) => !s.tip).forEach((s) => {
-      const pts = rows.filter((r) => Number.isFinite(s.value(r)));
+      const pts = rows.filter((r) => Number.isFinite(s.value(r))), ys = yOf(s);
+      if (s.band) svg.append('path').attr('d', d3.area().x((r) => x(r.d)).y0((r) => ys(s.band(r)[0])).y1((r) => ys(s.band(r)[1])).curve(d3.curveMonotoneX)(pts)).style('fill', s.color).attr('opacity', 0.15);
+      if (s.bars) { const bw = Math.max(2, ((x1 - x0) / rows.length) * 0.7); svg.append('g').selectAll('rect').data(pts).join('rect').attr('x', (r) => x(r.d) - bw / 2).attr('width', bw).attr('y', (r) => ys(s.value(r))).attr('height', (r) => ys(0) - ys(s.value(r))).style('fill', s.color).attr('opacity', 0.5); }
       if (s.line !== false) line(svg, pts, (r) => x(r.d), (r) => yOf(s)(s.value(r)), s.color);
       if (s.dots) {
         svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => yOf(s)(s.value(r)))
@@ -1255,13 +1271,11 @@
     const thin = (y, k, color, wdt, op) => svg.append('path').datum(rows).attr('d', d3.line().defined((r) => fin(r[k])).x((r) => x(r.d)).y((r) => y(r[k])))
       .style('fill', 'none').style('stroke', color).attr('stroke-width', wdt).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('opacity', op ?? 1);
 
-    // Panel 1: Body Battery high and low
     [['bb_high', 'var(--color-ok)'], ['bb_low', 'var(--color-warn)']].forEach(([k, color]) => {
       svg.append('g').selectAll('circle').data(rows.filter((r) => fin(r[k]))).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => yB(r[k])).attr('r', 2.2).style('fill', color).attr('opacity', 0.28);
       thin(yB, k + '_7d', color, 1.6);
     });
 
-    // Panel 2: resting HR bars, band, 7-day and baseline
     svg.append('path').datum(rows).attr('d', area(yR, 'rhr_lo', 'rhr_hi')).style('fill', 'var(--color-ok)').attr('opacity', 0.28);
     const bw = Math.max(0.6, step * 0.6);
     svg.append('g').selectAll('rect').data(rows.filter((r) => fin(r.rhr))).join('rect').attr('x', (r) => x(r.d) - bw / 2).attr('width', bw)
@@ -1269,14 +1283,12 @@
     thin(yR, 'rhr_base', C[0], 1.6);
     thin(yR, 'rhr_7d', 'var(--color-fg)', 1.4);
 
-    // Panel 3: resting HR dots against the band
     svg.append('path').datum(rows).attr('d', area(yD, 'rhr_lo', 'rhr_hi')).style('fill', 'var(--color-ok)').attr('opacity', 0.22);
     thin(yD, 'rhr_base', 'var(--color-ok)', 1, 0.6);
     const dotColor = (r) => (!fin(r.rhr_hi) ? 'var(--color-ok)' : null) || (r.rhr > r.rhr_hi ? 'var(--color-warn)' : r.rhr < r.rhr_lo ? C[0] : 'var(--color-ok)');
     svg.append('g').selectAll('circle').data(rows.filter((r) => fin(r.rhr))).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => yD(r.rhr)).attr('r', 3)
       .style('fill', dotColor).style('stroke', 'var(--color-fg)').attr('stroke-width', 0.6).attr('stroke-opacity', 0.5).attr('fill-opacity', 0.8);
 
-    // Panel 4: sleep score zones, band, daily line, 30-day average
     const yTop = yS.domain()[1], yBot = yS.domain()[0];
     [[80, yTop, 'var(--color-ok)', 'Good'], [40, 80, 'var(--color-warn)', 'Average'], [yBot, 40, 'var(--color-bad)', 'Bad']].forEach(([lo, hi, color, label]) => {
       if (hi <= lo) return;
@@ -1287,7 +1299,6 @@
     thin(yS, 'sleep', C[1], 1, 0.85);
     thin(yS, 'sleep_30d', C[0], 2.2);
 
-    // Shared time axis
     xLabels(svg, x.ticks(d3.utcMonth.every((x1 - x0) < 500 ? 2 : 1)), (d) => x(d), (d) => (d.getUTCMonth() === 0 ? d3.utcFormat('%Y')(d) : d3.utcFormat('%b')(d)), ps.bottom, x0, x1, w);
 
     hover({ el, svg, rows, xOf: (r) => x(r.d), x0, x1, y0: pb.top, y1: ps.bottom, title: (r) => fLong(r.d), series: [
@@ -1587,7 +1598,6 @@
     });
   }
 
-  // ---------- Today: separate ring dials ----------
   const WH_REC = { green: '--wh-green', amber: '--wh-amber', red: '--wh-red' };
   const whZone = (v) => (v > 1.5 ? 'Risk' : v > 1.3 ? 'Caution' : v >= 0.8 ? 'Optimal' : 'Recovery');
   const WH_ZONE = { Recovery: '--wh-strain', Optimal: '--wh-strain', Caution: '--wh-amber', Risk: '--wh-red' };
@@ -1595,17 +1605,17 @@
   dash.draw('wh-ring', (el) => {
     const k = el.dataset.k;
     const tv = k === 'bb' || k === 'stress';
-    const d = dash.data(tv ? 'today_values' : 'recovery_today');
+    const d = dash.data(k === 'hrv' ? 'hrv_today' : tv ? 'today_values' : 'recovery_today');
     const r = d.status !== 'ok' ? null : tv ? d.data.find((x) => x.metric === (k === 'bb' ? 'bb_high' : 'stress')) || null : d.data[0] || null;
-    const val = !r ? null : k === 'sleep' ? r.sleep : k === 'recovery' ? r.recovery_pct : tv ? r.value : r.acwr;
-    const frac = val == null || !Number.isFinite(Number(val)) ? 0 : Math.max(0, Math.min(1, k === 'strain' ? val / 2 : val / 100));
+    const val = !r ? null : k === 'sleep' ? r.sleep : k === 'recovery' ? r.recovery_pct : tv ? r.value : k === 'hrv' ? r.hrv : r.acwr;
+    const frac = val == null || !Number.isFinite(Number(val)) ? 0 : Math.max(0, Math.min(1, k === 'strain' ? val / 2 : k === 'hrv' ? val / 120 : val / 100));
     const stressVar = (v) => (v <= 25 ? '--wh-calm' : v <= 50 ? '--wh-amber' : v <= 75 ? '--wh-orange' : '--wh-red');
-    const color = !r ? 'var(--wh-track)' : k === 'sleep' ? 'var(--wh-sleep)' : k === 'recovery' ? `var(${WH_REC[r.status] || '--wh-green'})` : k === 'bb' ? 'var(--wh-bb)' : k === 'stress' ? `var(${stressVar(val)})` : `var(${WH_ZONE[whZone(val)]})`;
+    const color = !r ? 'var(--wh-track)' : k === 'sleep' ? 'var(--wh-sleep)' : k === 'recovery' ? `var(${WH_REC[r.status] || '--wh-green'})` : k === 'bb' ? 'var(--wh-bb)' : k === 'stress' ? `var(${stressVar(val)})` : k === 'hrv' ? `var(${WH_REC[r.status] || '--wh-green'})` : `var(${WH_ZONE[whZone(val)]})`;
     const size = 200, sw = k === 'recovery' ? 13 : 11, rad = size / 2 - sw / 2 - 4;
     let svg = d3.select(el).select('svg');
     if (svg.empty()) svg = d3.select(el).append('svg');
     svg.attr('viewBox', `0 0 ${size} ${size}`).attr('role', 'img')
-      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Readiness', strain: 'Load ratio', bb: 'Body Battery peak', stress: 'Average stress' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : ' of 100')));
+      .attr('aria-label', { sleep: 'Sleep score', recovery: 'Readiness', strain: 'Load ratio', bb: 'Body Battery peak', stress: 'Average stress', hrv: 'HRV' }[k] + (val == null ? ': no data' : ': ' + val + (k === 'strain' ? ' of 2.0' : k === 'hrv' ? ' ms' : ' of 100')));
     svg.selectAll('*').remove();
     const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
     const arc = d3.arc().innerRadius(rad - sw / 2).outerRadius(rad + sw / 2).cornerRadius(sw / 2).startAngle(0);
@@ -1626,7 +1636,6 @@
     document.querySelectorAll('#gp .gp-wh').forEach((c) => c.style.setProperty('--wh-rec', r && WH_REC[r.status] ? `var(${WH_REC[r.status]})` : ''));
   }
 
-  // ---------- Today: recovery rings, training scale, value cards ----------
 
   dash.draw('te-scale', (el) => {
     const d = dash.data('training_today');
@@ -1797,7 +1806,6 @@
       svg.append('text').attr('class', 'gp-tick').attr('x', px).attr('y', 10).text(txt);
       lastX = px + tw;
     }
-    const xy = (r) => [lab + d3.utcMonday.count(first, r.d) * (cell + gap) - (r.d.getUTCDay() === 1 ? 0 : 0), top + ((r.d.getUTCDay() + 6) % 7) * (cell + gap)];
     const g = svg.append('g');
     rows.forEach((r) => {
       const wk = d3.utcMonday.count(first, d3.utcMonday.floor(r.d)), dow = (r.d.getUTCDay() + 6) % 7, lv = level(r.minutes);
@@ -1896,10 +1904,17 @@
   }
 
 
-  // ---------- drawings ----------
   const D = (id, fn) => dash.draw(id, (el) => scoped(id, () => fn(el)));
   D('c-pmc90', (el) => drawPMC(el));
   D('c-acwr', (el) => drawACWR(el));
+  D('c-hrv', (el) => { const d = dash.data('hrv_daily'); timeChart(el, ['hrv_daily'], d.status === 'ok' ? d.data.map((r) => ({ ...r, d: parseDay(r.date) })) : [], [
+    { name: 'Normal range', value: (r) => r.hi, band: (r) => [r.lo, r.hi], color: C[0], side: 'L', axisFmt: f0, line: false, tipHide: true },
+    { name: 'HRV', value: (r) => r.hrv, bars: true, line: false, color: 'var(--color-ok)', side: 'L', axisFmt: f0, fmt: (v) => f0(v) + ' ms' },
+    { name: '7-night average', value: (r) => r.avg7, color: C[0], side: 'L', fmt: (v) => f0(v) + ' ms' },
+    { name: 'Baseline', value: (r) => r.lt, color: 'var(--cds-chart-reference)', side: 'L', fmt: (v) => f0(v) + ' ms' },
+    { name: 'Normal range', value: (r) => r.lo + '–' + r.hi + ' ms', tip: true, fmt: String },
+    { name: 'Variation (CV, 7 nights)', value: (r) => r.cv7, color: 'var(--color-bad)', side: 'R', axisFmt: (v) => f0(v) + '%', fmt: (v) => f1(v) + '%' },
+  ]); });
   D('c-mono', (el) => drawMono(el));
   D('c-ramp', (el) => drawRamp(el));
   D('c-loadsafety', (el) => drawLoadSafety(el));
@@ -1967,7 +1982,6 @@
   D('cal', (el) => drawCalendar(el));
   dash.draw('records', () => drawRecords());
 
-  // ---------- weekly trends (Recovery tab) ----------
   const fWd = d3.utcFormat('%a'), fDd = d3.utcFormat('%-d');
   function weekEnd() {
     const d = dash.data('health_long_stats');
@@ -2025,7 +2039,6 @@
   dash.draw('c-wk-resp', (el) => weekChart(el, ['respiration', 'health_long_stats'], mapOf('respiration', 'brpm'), { type: 'line', pad: 1, label: 'Respiratory rate', fmt: (v) => (Number.isInteger(v) ? f0(v) : f1(v)) }));
   dash.draw('c-wk-sleep', (el) => weekChart(el, ['health_long_stats'], mapOf('health_long_stats', 'sleep'), { type: 'bar', max: 100, label: 'Sleep score', fmt: f0, color: () => C[3] || C[0] }));
 
-  // ---------- sleep consistency ----------
   const consBand = (v) => (v >= 80 ? 'opt' : v >= 70 ? 'suf' : 'poor');
   const CONS_COL = { opt: 'var(--color-ok)', suf: 'var(--cds-chart-muted)', poor: 'var(--color-warn)' };
   function consRows() {
@@ -2108,13 +2121,11 @@
     });
   });
 
-  // ---------- legend colours (style only) ----------
   document.querySelectorAll('#gp .gp-sw[data-c]').forEach((sw) => {
     const c = C[Number(sw.dataset.c)];
     if (sw.dataset.k === 'dashed') sw.style.borderTopColor = c; else sw.style.background = c;
   });
 
-  // Pin the tab bar just below whatever the dashboard keeps fixed at the top of the window.
   function measureStickyTop() {
     const gp = document.getElementById('gp'); if (!gp) return;
     let top = 0;
@@ -2131,7 +2142,6 @@
   window.addEventListener('resize', measureStickyTop);
   setTimeout(measureStickyTop, 1500);
 
-  // ---------- update panel ----------
   const loadBtn = document.getElementById('gp-load'), loadPanel = document.getElementById('gp-load-panel');
   const loadMsg = document.getElementById('gp-load-msg');
   const status = (k) => document.querySelectorAll('#gp [data-st]').forEach((s) => { s.hidden = s.dataset.st !== k; });
@@ -2155,7 +2165,6 @@
   document.querySelectorAll('#gp-load-copy').forEach((b) => b.addEventListener('click', copyLoadMsg));
   document.querySelectorAll('#gp-load-close').forEach((b) => b.addEventListener('click', () => { if (loadPanel) loadPanel.hidden = true; if (loadBtn) { loadBtn.setAttribute('aria-expanded', 'false'); loadBtn.focus(); } }));
 
-  // ---------- range controls ----------
   document.querySelectorAll('#gp .gp-range-btn').forEach((b) => b.addEventListener('click', () => {
     const g = b.closest('[data-for]'); if (g) dash.setParams({ [pkey(g.dataset.for)]: b.dataset.range });
   }));
@@ -2172,7 +2181,6 @@
   const WEEKLY = new Set(['c-run-week', 'c-bike-week', 'c-run-intensity', 'c-eff', 'c-loadsafety', 'c-consistency']);
   const MONTHLY = new Set(['c-sportmix', 'c-best', 'c-ftp']);
 
-  // ---------- tabs ----------
   const PAGES = ['today', 'training', 'run', 'bike', 'calendar', 'sleep', 'health'];
   const TOP = ['today', 'training', 'sleep', 'health'];
   const TRAIN = ['training', 'run', 'bike', 'calendar'];

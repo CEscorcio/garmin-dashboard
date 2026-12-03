@@ -112,10 +112,6 @@
 .gp-ikey { margin-left: auto; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(2.6rem, auto); gap: 2px; font-size: 10px; line-height: 1.1; color: var(--color-fg-muted); text-align: center; }
 .gp-ikey span { display: grid; gap: 2px; }
 .gp-ikey i { display: block; height: 5px; border-radius: 2px; }
-.gp-ready { display: flex; gap: var(--cds-gap-lg); align-items: flex-start; }
-.gp-ready-chips .gp-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--color-fg); white-space: normal; }
-.gp-ready-chips .gp-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--cds-chart-muted); flex: none; }
-@media (max-width: 40rem) { .gp-ready { flex-direction: column; } }
 .gp-delta.up .gp-arrow::before { content: '▲ '; }
 .gp-delta.down .gp-arrow::before { content: '▼ '; }
 .gp-inline-stat { display: block; margin-top: 4px; color: var(--color-fg-muted); }
@@ -163,9 +159,7 @@
 .gp-tabs { min-width: 0; }
 .gp-chips { padding-block: var(--cds-gap-xs); }
 .gp-section { margin: var(--cds-gap-sm) 0 calc(-1 * var(--cds-gap-sm)); }
-.gp-ready { border-left: 4px solid var(--gp-ready, var(--color-border-line)); }
 .gp-plain th { cursor: default; }
-@media (max-width: 40rem) { .gp .gp-ready { flex-direction: row; gap: var(--cds-gap-md); } .gp-ready-light { width: 1rem; height: 1rem; margin: 6px 2px; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 20%, transparent); } }
 .gp-cal-mtot:empty { display: none; }
 #gp .gp-month .dash-select { font-weight: 400; }
 @media print {
@@ -191,7 +185,6 @@
 .gp .gp-hero { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: var(--cds-gap-lg); align-items: center; border-left: 4px solid var(--gp-ready, var(--color-border-line)); }
 @media (max-width: 40rem) { .gp .gp-hero { grid-template-columns: minmax(0, 1fr); } }
 .gp-train-name { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); min-height: 1.2em; }
-.gp-train-te { margin: 0; }
 .gp-te { margin-top: var(--cds-gap-sm); min-height: 46px; }
 .gp-te-ends { display: flex; justify-content: space-between; align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .gp-te-goal { display: inline-flex; align-items: center; gap: 6px; }
@@ -207,7 +200,6 @@
 .gp-trend { margin-left: auto; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
 .gp-cap { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .gp-spark { min-height: 44px; margin-top: var(--cds-gap-xs); }
-.gp-hero .gp-ready-chips .gp-chip i { width: 9px; height: 9px; }
 
 /* ---------- Today: separate ring dials ---------- */
 .gp .gp-wh { --wh-bg: #0d1117; --wh-fg: #f5f7fa; --wh-muted: #8b95a3; --wh-line: rgba(255,255,255,.08); --wh-track: rgba(255,255,255,.09); --wh-sleep: #7b9cff; --wh-strain: #3ea6ff; --wh-green: #2bd96b; --wh-amber: #f5c518; --wh-red: #ff4d4f;
@@ -229,7 +221,6 @@
 .gp-wh-status { color: var(--wh-rec, var(--wh-muted)); font-weight: 600; }
 .gp-wh-label { margin-top: 6px; font-size: var(--cds-font-size-caption); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .gp-wh-sub { font-size: 11px; color: var(--wh-muted); text-align: center; font-variant-numeric: tabular-nums; }
-.gp .gp-wh .gp-ready-msg { text-align: center; color: var(--wh-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-heading); }
 .gp .gp-wh .gp-more summary, .gp .gp-wh .gp-note { color: var(--wh-muted); }
 .gp .gp-wh .dash-skeleton::after { opacity: .15; }
 @media (max-width: 40rem) { .gp-wh-sub, .gp-wh-main .gp-wh-status { display: none; } }
@@ -261,10 +252,10 @@
 @media (max-width: 30rem) { .gp .gp-vgrid.gp-vgrid-2 { grid-template-columns: minmax(0, 1fr); } }
 
 .gp .gp-wh { --wh-bb: #20d3b0; --wh-calm: #49b6ff; --wh-orange: #ff8a3d; }
-.gp-wh-dials-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; align-items: start; }
+.gp-wh-dials-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; align-items: start; }
 .gp-wh-small .gp-wh-ring, .gp-wh-small .gp-wh-center { max-width: 150px; }
 .gp-wh-small .gp-wh-num { font-size: clamp(1.3rem, 4.5vw, 2.1rem); }
-@media (max-width: 40rem) { .gp-wh-dials-2 { max-width: 82%; } .gp-wh-small .gp-wh-label { letter-spacing: .06em; white-space: nowrap; } }
+@media (max-width: 40rem) { .gp-wh-dials-2 { max-width: 100%; } .gp-wh-small .gp-wh-label { letter-spacing: .06em; white-space: nowrap; } }
 .gp-vgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 70rem) { .gp-vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 30rem) { .gp-vgrid { grid-template-columns: minmax(0, 1fr); } }

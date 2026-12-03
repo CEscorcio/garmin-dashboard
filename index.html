@@ -72,7 +72,7 @@
           <div class="gp-wh-ring" data-draw="wh-ring" data-k="recovery" data-source="recovery_today"></div>
           <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="recovery_today" data-field="recovery_pct" data-row="0">—</span><small>%</small></span><span class="gp-wh-unit gp-wh-status"><span data-rec="green" hidden>Well recovered</span><span data-rec="amber" hidden>Moderate</span><span data-rec="red" hidden>Not recovered</span></span></div>
           <span class="gp-wh-label">Readiness</span>
-          <span class="gp-wh-sub">4 signals, 0–100</span>
+          <span class="gp-wh-sub">5 signals, 0–100</span>
         </div>
         <div class="gp-wh-dial" id="dial-strain">
           <div class="gp-wh-ring" data-draw="wh-ring" data-k="strain" data-source="recovery_today"></div>
@@ -93,6 +93,12 @@
           <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="today_values" data-field="value" data-where="metric=stress">—</span></span><span class="gp-wh-unit"><span data-draw="stress-word" data-source="today_values"></span></span></div>
           <span class="gp-wh-label">Stress</span>
           <span class="gp-wh-sub">Day avg · <span data-draw="sign" data-sign="today_values|delta|metric=stress"></span><span class="" data-draw="v" data-fmt="n" data-source="today_values" data-field="delta" data-where="metric=stress">—</span> vs 4-wk avg</span>
+        </div>
+        <div class="gp-wh-dial gp-wh-small" id="dial-hrv">
+          <div class="gp-wh-ring" data-draw="wh-ring" data-k="hrv" data-source="hrv_today"></div>
+          <div class="gp-wh-center"><span class="gp-wh-num"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="hrv_today" data-field="hrv" data-row="0">—</span></span><span class="gp-wh-unit">ms</span></div>
+          <span class="gp-wh-label">HRV</span>
+          <span class="gp-wh-sub">7-day avg <span class="" data-draw="v" data-fmt="n" data-source="hrv_today" data-field="base" data-row="0">—</span> ms · Whoop</span>
         </div>
       </div>
     </article>
@@ -188,7 +194,7 @@
     <article class="gp-card" id="card-acwr">
       <div class="gp-card-head"><h2>Acute:chronic workload ratio</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-acwr"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
       <p class="gp-note gp-range-note" data-for="c-acwr" hidden>Showing at least the last 7 days.</p>
-      <p class="gp-note">Your load in the last 7 days divided by your average weekly load over the last 28 days. 0.8–1.3 is the optimal zone; above 1.5 is overloading with the highest injury risk; below 0.8 is recovery or detraining.</p>
+      <p class="gp-note">7-day load ÷ average weekly load over 28 days. 0.8–1.3 optimal; above 1.5 highest injury risk; below 0.8 recovery or detraining.</p>
       <div class="gp-legend"><span class="gp-key"><span class="gp-sw" style="background:var(--color-fg)"></span>ACWR</span><span class="gp-key"><span class="gp-sw bar" style="background:#4a9fd8;opacity:.35"></span>Recovery 0–0.8</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-ok);opacity:.35"></span>Optimal 0.8–1.3</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-warn);opacity:.35"></span>Caution 1.3–1.5</span><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-bad);opacity:.35"></span>Risk 1.5+</span></div>
       <div class="gp-chart dash-skeleton" id="c-acwr" data-draw="c-acwr" data-source="pmc"></div>
     </article>
@@ -522,7 +528,7 @@
 
     <article class="gp-card" id="card-sleepcons">
       <div class="gp-card-head"><h2>Sleep consistency</h2><div class="gp-range" role="group" aria-label="Time range" data-for="c-sleepcons"><button type="button" class="gp-range-btn" data-range="1D" aria-pressed="false">1D</button><button type="button" class="gp-range-btn" data-range="1W" aria-pressed="false">1W</button><button type="button" class="gp-range-btn" data-range="1M" aria-pressed="false">1M</button><button type="button" class="gp-range-btn" data-range="6M" aria-pressed="false">6M</button><button type="button" class="gp-range-btn" data-range="1Y" aria-pressed="false">1Y</button></div></div>
-      <p class="gp-note">How closely each night’s bedtime and wake time match the previous four nights. A night scores 100% when both are the same and 0% when they differ by 3 hours or more in total. 80%+ is optimal, 70–79% sufficient and below 70% poor. Segments show each month’s average (each week’s when the range is 1M or shorter) and its change from the one before.</p>
+      <p class="gp-note">How closely each night’s bedtime and wake time match the previous four nights: 100% if identical, 0% at 3 hours apart. 80%+ optimal, 70–79% sufficient, below 70% poor.</p>
       <div class="gp-cons-head"><span class="gp-label">Average</span><span class="gp-big"><span class="dash-skeleton" data-draw="cons-avg" data-source="sleep_consistency">—</span><span class="gp-sub"> %</span></span></div>
       <div class="gp-chart dash-skeleton" id="c-sleepcons" data-draw="c-sleepcons" data-source="sleep_consistency" style="min-height: 260px"></div>
       <h3 class="gp-label gp-cons-title">Sleep consistency breakdown (nights)</h3>
@@ -565,13 +571,18 @@
         <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="health_latest" data-field="weight_kg" data-row="0">—</span> <span class="gp-sub">kg</span></span>
         <span class="gp-sub"><span data-draw="sign" data-sign="health_latest|weight_change_kg|"></span><span class="" data-draw="v" data-fmt="n" data-source="health_latest" data-field="weight_change_kg" data-row="0">—</span> kg in 30 days</span>
       </div>
+      <div class="gp-tile plain">
+        <span class="gp-label">HRV</span>
+        <span class="gp-big"><span class="dash-skeleton" data-draw="v" data-fmt="n" data-source="hrv_today" data-field="hrv" data-row="0">—</span> <span class="gp-sub">ms</span></span>
+        <span class="gp-sub">Normal <span class="" data-draw="v" data-fmt="n" data-source="hrv_today" data-field="lo" data-row="0">—</span>–<span class="" data-draw="v" data-fmt="n" data-source="hrv_today" data-field="hi" data-row="0">—</span> ms · Whoop</span>
+      </div>
     </div>
     <h2 class="gp-section" id="h-week">Weekly trends</h2>
     <p class="gp-note gp-week-note">The last 7 days of data; the latest day is highlighted.</p>
     <div class="gp-grid" id="week-trends">
       <article class="gp-card gp-week-card" id="card-wk-rec">
         <div class="gp-card-head"><h2>Readiness</h2></div>
-        <p class="gp-note">Average of four signals scored 0–100: sleep score, Body Battery peak, resting heart rate against your 30-day baseline and workload ratio. Green from 67%, amber from 34%, red below.</p>
+        <p class="gp-note">Average of five signals scored 0–100: sleep score, Body Battery peak, HRV, resting heart rate and workload ratio. Green from 67%, amber from 34%.</p>
         <div class="gp-chart dash-skeleton" id="c-wk-rec" data-draw="c-wk-rec" data-source="recovery_daily" style="min-height: 230px"></div>
       </article>
       <article class="gp-card gp-week-card" id="card-wk-rhr">
@@ -580,6 +591,13 @@
         <div class="gp-chart dash-skeleton" id="c-wk-rhr" data-draw="c-wk-rhr" data-source="health_rolling health_long_stats" style="min-height: 230px"></div>
       </article>
     </div>
+
+    <article class="gp-card" id="card-hrv">
+      <div class="gp-card-head"><h2>HRV trend</h2></div>
+      <p class="gp-note">Nightly Whoop HRV. Baseline: average of up to 60 nights; band: baseline ± 1 SD. Variation (right axis): 7-night coefficient of variation, higher is less stable.</p>
+      <div class="gp-legend"><span class="gp-key"><span class="gp-sw bar" style="background:var(--color-ok)"></span>Nightly HRV</span><span class="gp-key"><span class="gp-sw" data-c="0" data-k="line"></span>7-night average</span><span class="gp-key"><span class="gp-sw" style="background:var(--cds-chart-reference)"></span>Baseline</span><span class="gp-key"><span class="gp-sw bar" data-c="0" data-k="bar" style="opacity:.35"></span>Normal range</span><span class="gp-key"><span class="gp-sw" style="background:var(--color-bad)"></span>Variation</span></div>
+      <div class="gp-chart dash-skeleton" id="c-hrv" data-draw="c-hrv" data-source="hrv_daily" style="min-height: 240px"></div>
+    </article>
 
     <div class="gp-grid">
     <article class="gp-card" id="card-bb">
@@ -617,7 +635,7 @@
       <span class="gp-cal-mtot" id="cal-mtot" data-draw="cal-mtot"></span>
       <div class="gp-ikey" id="cal-legend" role="img" aria-label="Intensity colours"><span title="Recovery"><i style="background:#4a9fd8"></i>Recovery</span><span title="Easy"><i style="background:#0f9f86"></i>Easy</span><span title="Moderate"><i style="background:#2f9e44"></i>Moderate</span><span title="Hard"><i style="background:#d4920a"></i>Hard</span><span title="Very hard"><i style="background:#dc5129"></i>V. hard</span></div>
     </div>
-    <p class="gp-note">One row per week, newest first. Each card’s colour is the session’s intensity, scored from its time in heart-rate zones (1 = all Z1, 5 = all Z5). Each day shows sleep, weight, resting heart rate and Body Battery high and low.</p>
+    <p class="gp-note">One row per week, newest first. Colour shows each session’s intensity from its heart-rate zones. Each day shows sleep, weight, resting heart rate and Body Battery.</p>
     <div class="gp-cal-wrap">
       <div class="gp-cal dash-skeleton" id="cal" data-draw="cal" data-source="calendar_sessions calendar_weeks calendar_days"></div>
     </div>
