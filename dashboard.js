@@ -82,7 +82,7 @@
 
   dash.calc('sport_summary', {
     title: 'Run and ride totals, 28 days',
-    description: 'Per sport: sessions, distance, moving time, load, pace or speed, time-weighted heart rate and power, and elevation over the last 28 days, with the 28 days before for comparison.',
+    description: 'Per sport over the last 28 days vs the 28 before: sessions, distance, time, load, pace or speed, HR, power and elevation.',
     inputs: ['activities'],
     fn: (activities) => {
       const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -134,7 +134,7 @@
 
   dash.calc('health_latest', {
     title: 'Latest body and heart figures',
-    description: 'Latest weigh-in with its change from the first weigh-in in the 30 days before it, FTP divided by weight, and 7-day and 90-day averages of resting heart rate and HRV.',
+    description: 'Latest weigh-in and its 30-day change, FTP per kg, and 7- and 90-day averages of resting HR and HRV.',
     inputs: ['health', 'profile'],
     fn: (health, profile) => {
       const num = (v) => (v === '' || v == null ? NaN : Number(v));
@@ -480,7 +480,7 @@
 
   dash.calc('records', {
     title: 'Records, last 12 months',
-    description: 'Longest run and ride by distance, longest session by time, highest training load in one session, and biggest Monday-to-Sunday running and cycling weeks by distance.',
+    description: 'Longest run and ride, longest session, highest single-session load, and biggest running and cycling weeks.',
     inputs: ['activities', 'all_sessions'],
     fn: (activities, all_sessions) => {
       const day = (s) => Math.floor(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -630,25 +630,25 @@
 
   dash.calc('my_day', {
     title: 'My day',
-    description: 'Latest day: the night’s sleep (time asleep, score, bed and wake time) and each activity (load, duration, distance, Training Effect).',
-    inputs: ['activities', 'sleep', 'latest'],
-    fn: (activities, sleep, latest) => {
-      const day = latest[0] ? String(latest[0].date).slice(0, 10) : null;
-      if (!day) return [];
-      const rows = [];
-      const s = sleep.find((r) => String(r.date).slice(0, 10) === day);
+    description: 'Latest day in time order: bedtime, sleep, wake-up (with Body Battery) and each activity by start time.',
+    inputs: ['activities', 'sleep', 'latest', 'body_battery'],
+    fn: (A, S, L, B) => {
+      const day = L[0] && String(L[0].date).slice(0, 10), on = (r) => String(r.date).slice(0, 10) === day;
+      const s = S.find(on), b = B.find(on), r = [], hm = (t) => (t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 2e3);
       if (s) {
         const h = (+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0);
-        rows.push({ date: day, kind: 'sleep', name: 'Sleep', value: `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`, detail: s.score != null ? `Score ${s.score}` : '', t1: s.bed_time || '', t2: s.wake_time || '', order: 0 });
+        r.push({ kind: 'sleep', name: 'Bedtime', value: s.bed_time, detail: 'Fell asleep', t: -2 });
+        r.push({ kind: 'sleep', name: 'Sleep', value: Math.floor(h) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0'), detail: 'Score ' + s.score, t: -1 });
+        r.push({ kind: 'wake', name: 'Wake up', value: s.wake_time, detail: b ? 'Body Battery ' + b.bb_high : '', t1: s.awake_h ? Math.round(s.awake_h * 60) + ' min awake' : '', t: hm(s.wake_time) });
       }
-      activities.filter((a) => String(a.date).slice(0, 10) === day).forEach((a, i) => {
-        const kind = a.sport === 'run' ? 'run' : a.sport === 'bike' ? 'bike' : 'other';
-        const name = kind === 'run' ? (a.type === 'indoor' ? 'Indoor run' : 'Run') : kind === 'bike' ? (a.type === 'indoor' ? 'Indoor ride' : 'Ride') : a.name || a.sport;
-        rows.push({ date: day, kind, name, value: a.load != null ? String(Math.round(a.load)) : '—', detail: ['Load', a.training_effect].filter(Boolean).join(' · '), t1: a.duration_min != null ? `${Math.round(a.duration_min)} min` : '', t2: a.distance_km ? `${Math.round(a.distance_km * 10) / 10} km` : '', order: 1 + i });
+      A.filter(on).forEach((a) => {
+        const k = a.sport === 'run' || a.sport === 'bike' ? a.sport : 'other';
+        r.push({ kind: k, name: (a.type === 'indoor' ? 'Indoor ' : '') + (k === 'run' ? 'run' : k === 'bike' ? 'ride' : a.name || a.sport), value: Math.round(a.load), detail: 'Load · ' + a.training_effect, t1: a.start_time || '', t2: Math.round(a.duration_min) + ' min · ' + a.distance_km + ' km', t: hm(a.start_time) });
       });
-      return rows;
+      return r.sort((x, y) => y.t - x.t);
     },
   });
+
 
   dash.calc('last_night', {
     title: 'Last night',
@@ -662,7 +662,7 @@
 
   dash.calc('daily_metrics', {
     title: 'Daily wellness values',
-    description: 'One row per day: sleep hours and score, resting heart rate, Body Battery high, low, latest and charged, average stress, steps and step goal, and respiratory rate.',
+    description: 'Per day: sleep hours and score, resting HR, Body Battery (high, low, latest, charged), stress, steps and goal, breathing rate.',
     inputs: ['health_long', 'body_battery', 'respiration'],
     fn: (health_long, body_battery, respiration) => {
       const num = (v) => (v === '' || v == null ? null : Number(v));
@@ -763,7 +763,7 @@
 
   const FMT = { abs: (v) => fN(Math.abs(Number(v))), n: (v) => fN(Number(v)), date: (v) => fLong(parseDay(String(v).slice(0, 10))), text: (v) => String(v),
     hm: (v) => { const m = Math.round(Number(v) * 60); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; },
-    ts: (v) => { const d = new Date(String(v)); return Number.isNaN(+d) ? String(v) : d3.timeFormat('%a %-d %b, %H:%M')(d); } };
+    ts: (v) => { const d = new Date(String(v)); return Number.isNaN(+d) ? String(v) : d3.timeFormat('%-d %b, %H:%M')(d); } };
   function rowOf(el, d) {
     return (el.dataset.where ? findWhere(d.data || [], el.dataset.where) : (d.data || [])[Number(el.dataset.row)]) || {};
   }
@@ -1382,6 +1382,7 @@
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor" stroke="none"/>',
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor" stroke="none"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none"/>',
+    sun: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 4v3M4.9 8.9l2.1 2.1M19.1 8.9 17 11"/>',
   };
   function icon(kind, color) {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2061,7 +2062,7 @@
     const d = dash.data('my_day');
     el.classList.toggle('dash-skeleton', d.status === 'loading');
     const rows = d.status === 'ok' ? d.data : [];
-    const ic = { sleep: 'moon', run: 'run', bike: 'bike', other: 'bolt' };
+    const ic = { sleep: 'moon', wake: 'sun', run: 'run', bike: 'bike', other: 'bolt' };
     const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
     if (!rows.length) { el.replaceChildren(mk('p', 'gp-note', d.status === 'loading' ? '' : 'Nothing recorded for this day yet.')); return; }
     el.replaceChildren(...rows.map((r) => {
