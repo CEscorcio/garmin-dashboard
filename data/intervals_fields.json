@@ -238,5 +238,16 @@
   "use_elevation_correction",
   "use_gap_zone_times",
   "workout_shift_secs"
- ]
+ ],
+ "sample": {
+  "id": "2026-12-08",
+  "BodyBatteryMax": null,
+  "BodyBatteryMin": null,
+  "stress": null,
+  "steps": null,
+  "hrv": null,
+  "readiness": null,
+  "sleepQuality": null,
+  "sleepScore": null
+ }
 }
