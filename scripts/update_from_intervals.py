@@ -3,7 +3,7 @@
 Runs in GitHub Actions with the secret INTERVALS_API_KEY (athlete 0 = the key's owner).
 Only fills rows/fields that intervals.icu returns; values it does not have are left as they were.
 """
-import base64, csv, datetime as dt, io, json, os, sys, urllib.request
+import base64, csv, datetime as dt, io, json, os, sys, urllib.error, urllib.request
 
 KEY = os.environ.get('INTERVALS_API_KEY')
 if not KEY:
@@ -14,9 +14,13 @@ D = 'data/'
 
 
 def get(path):
-    req = urllib.request.Request(BASE + path, headers={'Authorization': AUTH, 'Accept': 'application/json'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    req = urllib.request.Request(BASE + path, headers={'Authorization': AUTH, 'Accept': 'application/json', 'User-Agent': 'garmin-recovery-dashboard/1.0 (GitHub Actions)'})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read()[:300].decode('utf-8', 'replace')
+        sys.exit(f'intervals.icu answered {e.code} for {path.split("?")[0]}: {body}')
 
 
 def read(name):
