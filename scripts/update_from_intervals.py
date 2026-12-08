@@ -73,16 +73,19 @@ def upsert(name, date, values):
 today = dt.date.today()
 _, sl = read('sleep.csv')
 last = max(r[0] for r in sl) if sl else str(today - dt.timedelta(days=14))
-oldest = str(dt.date.fromisoformat(last) - dt.timedelta(days=2))
+oldest = os.environ.get('SINCE') or str(dt.date.fromisoformat(last) - dt.timedelta(days=2))
+aoldest = min(oldest, str(today - dt.timedelta(days=21)))
 newest = str(today)
 print(f'Fetching {oldest} to {newest}')
 wellness = get(f'/wellness?oldest={oldest}&newest={newest}')
-acts = get(f'/activities?oldest={oldest}&newest={newest}')
+acts = get(f'/activities?oldest={aoldest}&newest={newest}')
 print(f'{len(wellness)} wellness days, {len(acts)} activities')
 
 # Keys only (no values), so the field mapping can be checked and improved.
 with open(D + 'intervals_fields.json', 'w') as f:
-    json.dump({'wellness': sorted({k for w in wellness for k in w}), 'activity': sorted({k for a in acts for k in a})}, f, indent=1)
+    lastw = wellness[-1] if wellness else {}
+    json.dump({'wellness': sorted({k for w in wellness for k in w}), 'activity': sorted({k for a in acts for k in a}),
+               'sample': {k: lastw.get(k) for k in ('id', 'BodyBatteryMax', 'BodyBatteryMin', 'stress', 'steps', 'hrv', 'readiness', 'sleepQuality', 'sleepScore')}}, f, indent=1)
 
 hhmm = lambda s: s[11:16] if s and len(s) >= 16 else ''
 
@@ -94,21 +97,42 @@ for w in wellness:
     score = pick(w, 'sleepScore')
     upsert('health.csv', d, {'weight_kg': num(pick(w, 'weight'), 1), 'body_fat_pct': num(pick(w, 'bodyFat'), 1), 'rhr_bpm': num(rhr, 0),
                              'spo2_pct': num(pick(w, 'spO2'), 0), 'respiration_brpm': num(pick(w, 'respiration'), 1)})
-    upsert('body_battery.csv', d, {'bb_high': num(pick(w, 'bodyBatteryMax', 'bodyBattery'), 0), 'bb_low': num(pick(w, 'bodyBatteryMin'), 0),
+    upsert('body_battery.csv', d, {'bb_high': num(pick(w, 'BodyBatteryMax', 'bodyBatteryMax'), 0), 'bb_low': num(pick(w, 'BodyBatteryMin', 'bodyBatteryMin'), 0),
                                    'stress_pct': num(pick(w, 'stressAvg', 'avgStress'), 0), 'steps': num(pick(w, 'steps'), 0)})
-    upsert('health_long.csv', d, {'bb_high': num(pick(w, 'bodyBatteryMax', 'bodyBattery'), 0), 'bb_low': num(pick(w, 'bodyBatteryMin'), 0),
+    upsert('health_long.csv', d, {'bb_high': num(pick(w, 'BodyBatteryMax', 'bodyBatteryMax'), 0), 'bb_low': num(pick(w, 'BodyBatteryMin', 'bodyBatteryMin'), 0),
                                   'rhr_bpm': num(rhr, 0), 'sleep_score': num(score, 0), 'sleep_h': num(secs / 3600, 2) if secs else ''})
     if secs or score:
         deep, rem, light, awake = (pick(w, k) for k in ('deepSleepSecs', 'remSleepSecs', 'lightSleepSecs', 'awakeSecs'))
         h = lambda s: num(s / 3600, 2) if s else ''
-        upsert('sleep.csv', d, {'deep_h': h(deep), 'rem_h': h(rem), 'light_h': h(light) if light else (h(secs) if not (deep or rem) else ''),
-                                'awake_h': h(awake), 'score': num(score, 0)})
+        upsert('sleep.csv', d, {'deep_h': h(deep), 'rem_h': h(rem), 'light_h': h(light), 'awake_h': h(awake), 'score': num(score, 0), 'total_h': h(secs)})
     if pick(w, 'hrv') and d not in {r[0] for r in read('hrv.csv')[1]}:
         upsert('hrv.csv', d, {'hrv_ms': num(w['hrv'], 0), 'source': 'intervals.icu'})
 
 # ---------- activities ----------
 head, rows = read('activities.csv')
 H = {c: i for i, c in enumerate(head)}
+# intervals.icu load is on a different scale from Garmin's training load: keep the raw value and scale it
+# by the median Garmin/intervals ratio over activities both sources have.
+SF = D + 'intervals_state.json'
+state = json.load(open(SF)) if os.path.exists(SF) else {'factor': None, 'raw': {}, 'sess': []}
+if not state['raw']:  # first runs before this file existed added raw loads from Dec 4 2026
+    for r in rows:
+        if r[1] >= '2026-12-04' and not r[H['training_effect']] and r[H['load']]:
+            state['raw'][r[0]] = float(r[H['load']])
+    state['sess'] = [[r[0], r[2], r[3], float(r[4])] for r in read('all_sessions.csv')[1] if r[0] >= '2026-12-04' and r[4]]
+byid = {r[0]: r for r in rows}
+ratios = []
+for a in acts:
+    ext = str(a.get('external_id') or '').split('.')[0]
+    g = byid.get(ext)
+    il = pick(a, 'icu_training_load')
+    if g and ext not in state['raw'] and g[H['load']] and il:
+        ratios.append(float(g[H['load']]) / float(il))
+if len(ratios) >= 2:
+    ratios.sort()
+    state['factor'] = round(ratios[len(ratios) // 2], 3)
+F = state['factor'] or 1.0
+print(f'Load scale {F} from {len(ratios)} shared activities')
 seen = {r[0] for r in rows} | {(r[1], r[H['start_time']], r[2]) for r in rows}
 _, sess = read('all_sessions.csv')
 SPORT = {'Run': ('run', 'outdoor'), 'TrailRun': ('run', 'outdoor'), 'VirtualRun': ('run', 'indoor'), 'Treadmill': ('run', 'indoor'),
@@ -124,10 +148,14 @@ for a in sorted(acts, key=lambda a: a.get('start_date_local') or ''):
     if ext in seen or str(a.get('id')) in seen or (date, st, sport) in seen:
         continue
     secs = pick(a, 'moving_time', 'elapsed_time') or 0
-    load = pick(a, 'icu_training_load', 'training_load')
+    raw = pick(a, 'icu_training_load', 'training_load')
+    load = round(float(raw) * F) if raw not in (None, '') else None
     mins = round(secs / 60)
     gtype = {'Run': 'running', 'TrailRun': 'trail_running', 'VirtualRun': 'treadmill_running', 'Ride': 'cycling', 'VirtualRide': 'indoor_cycling', 'Swim': 'lap_swimming', 'WeightTraining': 'strength_training', 'Walk': 'walking'}.get(t, t.lower())
     sess.append([date, GROUP.get(sport, 'Swim' if sport == 'swim' else 'Other'), gtype, str(mins), num(load, 0)])
+    if raw not in (None, ''):
+        state['sess'].append([date, gtype, str(mins), float(raw)])
+        state['raw'][ext or str(a.get('id'))] = float(raw)
     if sport in ('run', 'bike'):
         r = [''] * len(head)
         spd = pick(a, 'average_speed')
@@ -154,19 +182,29 @@ for a in sorted(acts, key=lambda a: a.get('start_date_local') or ''):
                     for i in range(5):
                         row[2 + i] = str(int(row[2 + i] or 0) + int(vals.get(f'z{i + 1}_min') or 0))
             write('run_history.csv', hh, rr)
-    if load:
-        hd, dl = read('daily_load.csv')
-        m = {r[0]: r for r in dl}
-        if date in m:
-            m[date][1] = str(int(float(m[date][1] or 0)) + round(float(load)))
-        else:
-            dl.append([date, str(round(float(load)))])
-        dl.sort(key=lambda r: r[0])
-        write('daily_load.csv', hd, dl)
     new += 1
+# apply the current scale to every intervals.icu activity and rebuild those days' total load
+for r in rows:
+    if r[0] in state['raw']:
+        r[H['load']] = str(round(state['raw'][r[0]] * F))
+key = {(d_, t_, m_): v for d_, t_, m_, v in state['sess']}
+for r in sess:
+    if (r[0], r[2], r[3]) in key:
+        r[4] = str(round(key[(r[0], r[2], r[3])] * F))
 write('activities.csv', head, rows)
 hs, _ = read('all_sessions.csv')
 write('all_sessions.csv', hs, sess)
+days = {d_ for d_, *_ in state['sess']}
+hd, dl = read('daily_load.csv')
+tot = {}
+for r in sess:
+    if r[0] in days and r[4]:
+        tot[r[0]] = tot.get(r[0], 0) + int(float(r[4]))
+dl = [r for r in dl if r[0] not in days] + [[d_, str(v)] for d_, v in tot.items()]
+dl.sort(key=lambda r: r[0])
+write('daily_load.csv', hd, dl)
+with open(SF, 'w') as f:
+    json.dump(state, f)
 
 hp, pr = read('profile.csv')
 pr[0][hp.index('exported_at')] = dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:00Z')

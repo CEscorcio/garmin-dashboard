@@ -636,14 +636,14 @@
       const day = L[0] && String(L[0].date).slice(0, 10), on = (r) => String(r.date).slice(0, 10) === day;
       const s = S.find(on), b = B.find(on), r = [], hm = (t) => (t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 2e3);
       if (s) {
-        const h = (+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0);
+        const h = ((+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0) || +s.total_h || 0);
         r.push({ kind: 'sleep', name: 'Bedtime', value: s.bed_time, detail: 'Fell asleep', t: -2 });
         r.push({ kind: 'sleep', name: 'Sleep', value: Math.floor(h) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0'), detail: 'Score ' + s.score, t: -1 });
         r.push({ kind: 'wake', name: 'Wake up', value: s.wake_time, detail: b ? 'Body Battery ' + b.bb_high : '', t1: s.awake_h ? Math.round(s.awake_h * 60) + ' min awake' : '', t: hm(s.wake_time) });
       }
       A.filter(on).forEach((a) => {
         const k = a.sport === 'run' || a.sport === 'bike' ? a.sport : 'other';
-        r.push({ kind: k, name: (a.type === 'indoor' ? 'Indoor ' : '') + (k === 'run' ? 'run' : k === 'bike' ? 'ride' : a.name || a.sport), value: Math.round(a.load), detail: 'Load · ' + a.training_effect, t1: a.start_time || '', t2: Math.round(a.duration_min) + ' min · ' + a.distance_km + ' km', t: hm(a.start_time) });
+        r.push({ kind: k, name: (a.type === 'indoor' ? 'Indoor ' : '') + (k === 'run' ? 'run' : k === 'bike' ? 'ride' : a.name || a.sport), value: Math.round(a.load), detail: 'Load' + (a.training_effect ? ' · ' + a.training_effect : ''), t1: a.start_time || '', t2: Math.round(a.duration_min) + ' min · ' + a.distance_km + ' km', t: hm(a.start_time) });
       });
       return r.sort((x, y) => y.t - x.t);
     },
@@ -656,7 +656,7 @@
     inputs: ['sleep'],
     fn: (sleep) => {
       const s = sleep[sleep.length - 1];
-      return s ? [{ date: s.date, bed_time: s.bed_time, wake_time: s.wake_time, asleep_h: (+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0), score: s.score }] : [];
+      return s ? [{ date: s.date, bed_time: s.bed_time, wake_time: s.wake_time, asleep_h: ((+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0) || +s.total_h || 0), score: s.score }] : [];
     },
   });
 
