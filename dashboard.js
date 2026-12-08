@@ -637,9 +637,9 @@
       const s = S.find(on), b = B.find(on), r = [], hm = (t) => (t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 2e3);
       if (s) {
         const h = ((+s.deep_h || 0) + (+s.rem_h || 0) + (+s.light_h || 0) || +s.total_h || 0);
-        r.push({ kind: 'sleep', name: 'Bedtime', value: s.bed_time, detail: 'Fell asleep', t: -2 });
+        if (s.bed_time) r.push({ kind: 'sleep', name: 'Bedtime', value: s.bed_time, detail: 'Fell asleep', t: -2 });
         r.push({ kind: 'sleep', name: 'Sleep', value: Math.floor(h) + ':' + String(Math.round((h % 1) * 60)).padStart(2, '0'), detail: 'Score ' + s.score, t: -1 });
-        r.push({ kind: 'wake', name: 'Wake up', value: s.wake_time, detail: b ? 'Body Battery ' + b.bb_high : '', t1: s.awake_h ? Math.round(s.awake_h * 60) + ' min awake' : '', t: hm(s.wake_time) });
+        if (s.wake_time) r.push({ kind: 'wake', name: 'Wake up', value: s.wake_time, detail: b ? 'Body Battery ' + b.bb_high : '', t1: s.awake_h ? Math.round(s.awake_h * 60) + ' min awake' : '', t: hm(s.wake_time) });
       }
       A.filter(on).forEach((a) => {
         const k = a.sport === 'run' || a.sport === 'bike' ? a.sport : 'other';
