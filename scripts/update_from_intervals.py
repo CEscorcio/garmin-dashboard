@@ -207,6 +207,17 @@ with open(SF, 'w') as f:
     json.dump(state, f)
 
 hp, pr = read('profile.csv')
+# FTP as set in intervals.icu (its cycling sport settings)
+try:
+    ath = get('')
+    for ss in ath.get('sportSettings') or []:
+        if 'Ride' in (ss.get('types') or []) and ss.get('ftp'):
+            if 'ftp_intervals' not in hp:
+                hp.append('ftp_intervals'); pr[0].append('')
+            pr[0][hp.index('ftp_intervals')] = str(round(ss['ftp']))
+            print('intervals.icu FTP', ss['ftp'])
+except SystemExit as e:
+    print('Could not read athlete settings:', e)
 pr[0][hp.index('exported_at')] = dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:00Z')
 write('profile.csv', hp, pr)
 print(f'Added {new} activities')

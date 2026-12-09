@@ -762,7 +762,7 @@
         const b = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0);
         pace = Math.round(my + b * (lthr - mx));
       }
-      return [{ ftp_w: best20 ? Math.round(best20 * 0.95) : null, best_20m_w: best20 || null, run_lthr_bpm: lthr, run_threshold_pace_s: pace, run_threshold_pace: pace ? Math.floor(pace / 60) + ':' + String(pace % 60).padStart(2, '0') : '', runs_used: pts.length }];
+      return [{ ftp_w: +(profile[0] && profile[0].ftp_intervals) || (best20 ? Math.round(best20 * 0.95) : null), best_20m_w: best20 || null, run_lthr_bpm: lthr, run_threshold_pace_s: pace, run_threshold_pace: pace ? Math.floor(pace / 60) + ':' + String(pace % 60).padStart(2, '0') : '', runs_used: pts.length }];
     },
   });
 
