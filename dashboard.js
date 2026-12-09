@@ -745,6 +745,22 @@
     },
   });
 
+  dash.calc('body_clock', {
+    title: 'Body clock',
+    description: 'Last night’s sleep window against your usual one: the median fall-asleep and wake times over the last 30 nights with times. Shift = difference between the two sleep midpoints. Type from the usual midpoint: before 03:00 morning, after 04:30 evening, else intermediate.',
+    inputs: ['sleep'],
+    fn: (sleep) => {
+      const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5), rows = sleep.filter((r) => r.bed_time && r.wake_time).slice(-30);
+      if (rows.length < 5) return [];
+      const bed = (r) => { const b = m(r.bed_time); return b > 720 ? b - 1440 : b; }, last = rows[rows.length - 1];
+      const ub = d3.median(rows, bed), uw = d3.median(rows, (r) => m(r.wake_time)), mid = (ub + uw) / 2;
+      const shift = Math.round(((bed(last) + m(last.wake_time)) / 2 - mid) / 6) / 10, hm = (x) => { x = (Math.round(x) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+      return [{ date: last.date, bed: bed(last), wake: m(last.wake_time), usual_bed: ub, usual_wake: uw, usual_bed_time: hm(ub), usual_wake_time: hm(uw), shift_h: shift,
+        shift_text: Math.abs(shift) < 0.25 ? 'In line with your body clock' : Math.abs(shift) + ' h ' + (shift > 0 ? 'later' : 'earlier') + ' than your body clock',
+        type: mid < 180 ? 'Morning type' : mid > 270 ? 'Evening type' : 'Intermediate type', nights: rows.length }];
+    },
+  });
+
   dash.calc('thresholds', {
     title: 'FTP and threshold pace',
     description: 'FTP: 95% of best 20-min power in rides from the last 90 days. Run threshold pace: pace at threshold HR from a linear fit of pace vs average HR over runs from the last 90 days.',
@@ -2105,6 +2121,30 @@
       row.append(left, mk('span', 'gp-cor-tag' + (w ? '' : ' none'), w ? w + (x.r < 0 ? ' against it' : ' with it') : 'No clear link'), bar);
       return row;
     }));
+  });
+  dash.draw('body-clock', (el) => {
+    const d = dash.data('body_clock'), r = d.status === 'ok' ? d.data[0] : null;
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    const S = 290, c = S / 2, R = 96, a = (min) => (min / 1440) * 2 * Math.PI;
+    let svg = d3.select(el).select('svg');
+    if (svg.empty()) svg = d3.select(el).append('svg');
+    svg.attr('viewBox', `0 0 ${S} ${S}`).attr('width', '100%').attr('height', S).attr('role', 'img');
+    svg.selectAll('*').remove();
+    const g = svg.append('g').attr('transform', `translate(${c},${c})`);
+    g.append('circle').attr('r', R + 22).attr('fill', 'none').style('stroke', '#2c3641');
+    g.append('circle').attr('r', R - 22).attr('fill', 'none').style('stroke', '#1e262f').attr('stroke-width', 14);
+    [['00', 0], ['06', 360], ['12', 720], ['18', 1080]].forEach(([t, m]) => {
+      const x = Math.sin(a(m)), y = -Math.cos(a(m));
+      g.append('line').attr('x1', x * (R + 16)).attr('y1', y * (R + 16)).attr('x2', x * (R + 22)).attr('y2', y * (R + 22)).style('stroke', '#6b7684');
+      g.append('text').attr('class', 'gp-tick').attr('x', x * (R + 34)).attr('y', y * (R + 34)).attr('text-anchor', 'middle').attr('dy', '0.35em').text(t);
+    });
+    if (!r) { svg.attr('aria-label', 'Body clock: not enough nights with sleep times'); return; }
+    const pt = (r0, m) => [Math.sin(a(m)) * r0, -Math.cos(a(m)) * r0], arc = (r0, b, w) => { const p = pt(r0, b), q = pt(r0, w); return `M${p}A${r0},${r0} 0 ${w - b > 720 ? 1 : 0} 1 ${q}`; };
+    g.append('path').attr('d', arc(R + 4, r.usual_bed, r.usual_wake)).attr('fill', 'none').style('stroke', '#8f7bff').attr('stroke-width', 7).attr('stroke-dasharray', '7 6').attr('opacity', 0.8);
+    g.append('path').attr('d', arc(R - 12, r.bed, r.wake)).attr('fill', 'none').style('stroke', '#8f7bff').attr('stroke-width', 9).attr('stroke-linecap', 'round');
+    const mx = Math.sin(a(r.bed)) * (R - 12), my = -Math.cos(a(r.bed)) * (R - 12);
+    g.append('path').attr('d', 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z').attr('transform', `translate(${mx * 0.78 - 7},${my * 0.78 - 7}) scale(0.6)`).style('fill', '#8f7bff');
+    svg.attr('aria-label', `Body clock: last night ${r.shift_text}. Usual sleep ${r.usual_bed_time} to ${r.usual_wake_time}.`);
   });
   dash.draw('cons-bar', (el) => {
     const rows = consRows() || [];

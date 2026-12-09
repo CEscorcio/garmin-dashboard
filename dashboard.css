@@ -296,6 +296,9 @@ html:root, html:root body { background: #07090c; color: #f5f7fa; }
 #gp .gp-load-row code { background: #07090c; }
 #gp .gp-zlist:not(.dash-skeleton) { min-height: 0; }
 .gp-cor { display: grid; }
+.gp-clock-dial { max-width: 300px; width: 100%; justify-self: center; }
+.gp-clock-legend { justify-content: flex-start; }
+#gp .gp-clock-shift { margin: 0; font-size: 1.35rem; font-weight: 700; }
 .gp-cor-row { --c: #2bd96b; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid #1e262f; }
 .gp-cor-row.neg { --c: #ff5c5c; }
 .gp-cor-row:last-child { border-bottom: 0; }
