@@ -116,7 +116,8 @@
 .gp-delta.down .gp-arrow::before { content: '▼ '; }
 .gp-inline-stat { display: block; margin-top: 4px; color: var(--color-fg-muted); }
 .gp .gp-inline-stat b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
-.gp-heat-wrap { overflow-x: auto; }
+.gp-heat-wrap { overflow-x: auto; overflow-y: hidden; }
+@media (min-width: 48rem) { .gp-heat-wrap { overflow: visible; } }
 .gp-heat-key { display: flex; align-items: center; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .gp-heat-key i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
 .gp-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: var(--cds-gap-sm); min-height: 150px; align-content: start; }
