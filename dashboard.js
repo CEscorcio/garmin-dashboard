@@ -726,6 +726,25 @@
     }).filter(Boolean),
   });
 
+  dash.calc('hrv_corr', {
+    title: 'What moves with HRV',
+    description: 'Pearson correlation between nightly Whoop HRV and other measures on the same date (training load: the day before), over dates both have; needs 8.',
+    inputs: ['hrv', 'health_long', 'health', 'sleep', 'body_battery', 'daily_load', 'sleep_consistency'],
+    fn: (hrv, hl, he, sl, bb, dl, sc) => {
+      const d = (r) => String(r.date).slice(0, 10), H = new Map(hrv.map((r) => [d(r), +r.hrv_ms]));
+      const prev = (s) => new Date(Date.parse(s) - 864e5).toISOString().slice(0, 10);
+      const M = [['Resting heart rate', hl, 'rhr_bpm'], ['Respiratory rate', he, 'respiration_brpm'], ['Deep sleep', sl, 'deep_h'], ['Time asleep', hl, 'sleep_h'],
+        ['Sleep score', hl, 'sleep_score'], ['Sleep consistency', sc, 'consistency_pct'], ['Body Battery peak', hl, 'bb_high'], ['Stress', bb, 'stress_pct'], ['Training load the day before', dl, 'load', true]];
+      return M.map(([name, rows, f, lag]) => {
+        const p = rows.filter((r) => r[f] !== null && r[f] !== '' && H.has(lag ? d({ date: new Date(Date.parse(d(r)) + 864e5).toISOString() }) : d(r))).map((r) => [H.get(lag ? d({ date: new Date(Date.parse(d(r)) + 864e5).toISOString() }) : d(r)), +r[f]]);
+        if (p.length < 8) return { metric: name, n: p.length, r: null };
+        const mx = d3.mean(p, (q) => q[0]), my = d3.mean(p, (q) => q[1]);
+        const c = d3.sum(p, (q) => (q[0] - mx) * (q[1] - my)), v = Math.sqrt(d3.sum(p, (q) => (q[0] - mx) ** 2) * d3.sum(p, (q) => (q[1] - my) ** 2));
+        return { metric: name, n: p.length, r: v ? Math.round((c / v) * 100) / 100 : null };
+      }).filter((x) => x.r !== null).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+    },
+  });
+
   dash.calc('thresholds', {
     title: 'FTP and threshold pace',
     description: 'FTP: 95% of best 20-min power in rides from the last 90 days. Run threshold pace: pace at threshold HR from a linear fit of pace vs average HR over runs from the last 90 days.',
@@ -2071,6 +2090,19 @@
       const name = mk('span', 'gp-md-name'); name.append(mk('b', '', r.name), mk('small', '', r.detail));
       const time = mk('span', 'gp-md-time'); time.append(mk('span', '', r.t1), mk('span', '', r.t2));
       row.append(badge, name, time, mk('i', 'gp-md-bar'));
+      return row;
+    }));
+  });
+  dash.draw('hrv-corr', (el) => {
+    const d = dash.data('hrv_corr'), mk = (t, c, x) => { const n = document.createElement(t); n.className = c; if (x != null) n.textContent = x; return n; };
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    if (d.status !== 'ok' || !d.data.length) { el.replaceChildren(mk('p', 'gp-note', d.status === 'loading' ? '' : 'Not enough nights with HRV yet.')); return; }
+    el.replaceChildren(...d.data.map((x) => {
+      const a = Math.abs(x.r), w = a >= 0.5 ? 'Strongly' : a >= 0.3 ? 'Clearly' : a >= 0.15 ? 'Slightly' : '', row = mk('div', 'gp-cor-row' + (x.r < 0 ? ' neg' : ''));
+      const bar = mk('div', 'gp-cor-bar'), fill = mk('i', '');
+      fill.style.width = a * 50 + '%'; fill.style[x.r < 0 ? 'right' : 'left'] = '50%'; bar.append(fill);
+      const left = mk('span', 'gp-cor-name'); left.append(mk('b', '', x.metric), mk('small', '', x.n + ' days together · r ' + x.r.toFixed(2)));
+      row.append(left, mk('span', 'gp-cor-tag' + (w ? '' : ' none'), w ? w + (x.r < 0 ? ' against it' : ' with it') : 'No clear link'), bar);
       return row;
     }));
   });
