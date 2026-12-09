@@ -223,6 +223,7 @@
   "strain_score",
   "strava_id",
   "stream_types",
+  "strength",
   "sub_type",
   "submax_fatigue_test",
   "tags",
@@ -240,14 +241,14 @@
   "workout_shift_secs"
  ],
  "sample": {
-  "id": "2026-12-08",
-  "BodyBatteryMax": null,
-  "BodyBatteryMin": null,
+  "id": "2026-12-09",
+  "BodyBatteryMax": 100,
+  "BodyBatteryMin": 53,
   "stress": null,
   "steps": null,
   "hrv": null,
   "readiness": null,
-  "sleepQuality": null,
-  "sleepScore": null
+  "sleepQuality": 1,
+  "sleepScore": 92.0
  }
 }
