@@ -241,14 +241,14 @@
   "workout_shift_secs"
  ],
  "sample": {
-  "id": "2026-12-09",
-  "BodyBatteryMax": 100,
-  "BodyBatteryMin": 53,
+  "id": "2026-12-11",
+  "BodyBatteryMax": null,
+  "BodyBatteryMin": null,
   "stress": null,
   "steps": null,
   "hrv": null,
   "readiness": null,
-  "sleepQuality": 1,
-  "sleepScore": 92.0
+  "sleepQuality": null,
+  "sleepScore": null
  }
 }
