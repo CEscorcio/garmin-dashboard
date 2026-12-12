@@ -309,9 +309,10 @@ date,sport,activity,minutes,load
 2026-12-01,Bike,indoor_cycling,46,43
 2026-12-02,Run,running,54,122
 2026-12-03,Run,running,40,59
-2026-12-04,Run,running,58,583
-2026-12-05,Run,running,60,380
-2026-12-06,Run,running,75,1000
-2026-12-07,Run,running,48,307
-2026-12-09,Run,running,74,219
-2026-12-10,Run,running,56,131
+2026-12-04,Run,running,58,597
+2026-12-05,Run,running,60,389
+2026-12-06,Run,running,75,1023
+2026-12-07,Run,running,48,314
+2026-12-09,Run,running,74,224
+2026-12-10,Run,running,56,134
+2026-12-11,Run,running,49,96
