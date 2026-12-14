@@ -34,6 +34,8 @@ GitHub Pages serves the repository root, so the build is copied there. After a p
 
 ## Updating the data
 
+**When the app opens** it syncs with intervals.icu: tap the refresh button, paste your intervals.icu API key once (it stays only on that device, never in this repository), and from then on every opening shows a loading screen while it fetches the latest days. If intervals.icu cannot be reached, the app uses the last data it synced on that device.
+
 The **Update data from intervals.icu** workflow refreshes the CSV files every morning (and on demand from the Actions tab). A full Garmin export can also replace the files in `data/` (same columns). Data changes need no rebuild.
 
 ## Run locally

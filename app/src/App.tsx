@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useCalc } from './data/store';
+import { useCalc, useDataState, useSync } from './data/store';
+import { firstAsk, getKey } from './data/intervals';
 import { fStamp } from './lib/format';
 import { V } from './components/ui';
 import { TodayPage } from './pages/Today';
@@ -26,6 +27,10 @@ const SUBTABS: [Page, string][] = [['training', 'Load'], ['run', 'Run'], ['bike'
 export function App() {
   const [page, setPage] = useState<Page>(fromHash);
   const [panel, setPanel] = useState(false);
+  const data = useDataState();
+  const sync = useSync();
+  // The first time the app opens without an intervals.icu key, open the panel once to ask for it.
+  useEffect(() => { if (data.status === 'ok' && !getKey() && firstAsk()) setPanel(true); }, [data.status]);
   const lastTrain = useRef<Page>(TRAIN.includes(page) ? page : 'training');
   const go = (p: Page) => {
     if (TRAIN.includes(p)) lastTrain.current = p;
@@ -40,6 +45,7 @@ export function App() {
   const top = TRAIN.includes(page) ? 'training' : page;
   const exported = useCalc((c) => c.src.profile[0]?.exported_at ?? null);
 
+  if (data.status === 'loading') return <Splash syncing={sync.phase === 'syncing'} />;
   return (
     <div className="gp" id="gp">
       <header className="gp-head" id="gp-head">
@@ -50,7 +56,11 @@ export function App() {
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg>
           </button>
         </div>
-        <p className="gp-updated" id="gp-updated">Updated <V>{exported ? fStamp(exported) : null}</V></p>
+        <p className="gp-updated" id="gp-updated">
+          Updated <V>{exported ? fStamp(exported) : null}</V>
+          {sync.phase === 'syncing' && <span className="gp-sync-state"> · syncing…</span>}
+          {sync.error && <> · <button type="button" className="gp-sync-err" onClick={() => setPanel(true)}>sync failed</button></>}
+        </p>
         {panel && <UpdatePanel onClose={() => { setPanel(false); document.getElementById('gp-load')?.focus(); }} />}
       </header>
 
@@ -88,8 +98,21 @@ export function App() {
 
 const MSG = 'Update the data in my Garmin Recovery dashboard.';
 
-/** Copies the message that asks Claude to fetch fresh Garmin data. */
+/** Full-screen loading while the files load and intervals.icu syncs. */
+function Splash({ syncing }: { syncing: boolean }) {
+  return (
+    <div className="gp-splash" role="status" aria-live="polite">
+      <div className="gp-splash-ring" aria-hidden="true" />
+      <h1 className="gp-title">Garmin Recovery</h1>
+      <p>{syncing ? 'Syncing with intervals.icu…' : 'Loading your data…'}</p>
+    </div>
+  );
+}
+
+/** intervals.icu key and sync, and the message that asks Claude for the full Garmin data. */
 function UpdatePanel({ onClose }: { onClose: () => void }) {
+  const sync = useSync();
+  const [key, setKeyText] = useState('');
   const [status, setStatus] = useState<'copied' | 'selected' | null>(null);
   const code = useRef<HTMLElement>(null);
   const copy = () => {
@@ -101,11 +124,32 @@ function UpdatePanel({ onClose }: { onClose: () => void }) {
     };
     try { navigator.clipboard.writeText(MSG).then(() => setStatus('copied'), fallback); } catch { fallback(); }
   };
-  useEffect(copy, []);
+  const busy = sync.phase === 'syncing';
   return (
-    <div className="gp-load-panel" id="gp-load-panel" role="region" aria-label="Update data from Garmin">
+    <div className="gp-load-panel" id="gp-load-panel" role="region" aria-label="Update data">
       <div className="gp-load-text">
-        <b>Update from Garmin</b>
+        <b>intervals.icu</b>
+        {sync.hasKey ? (
+          <>
+            <p>
+              The app syncs with intervals.icu each time it opens.{' '}
+              {busy ? 'Syncing now…' : sync.error ? sync.error : sync.at ? 'Last sync ' + fStamp(sync.at) + '.' : ''}
+            </p>
+            <div className="gp-load-row">
+              <button type="button" className="gp-load" disabled={busy} onClick={() => sync.sync()}>{busy ? 'Syncing…' : 'Sync now'}</button>
+              <button type="button" className="gp-link" onClick={sync.forgetKey}>Remove key</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>Paste your intervals.icu API key (Settings → Developer Settings) to sync each time the app opens. It stays only on this device.</p>
+            <form className="gp-load-row" onSubmit={(e) => { e.preventDefault(); if (key.trim()) sync.saveKey(key); }}>
+              <input className="gp-search gp-key-input" type="password" autoComplete="off" placeholder="API key" aria-label="intervals.icu API key" value={key} onChange={(e) => setKeyText(e.target.value)} />
+              <button type="submit" className="gp-load" disabled={!key.trim() || busy}>Save and sync</button>
+            </form>
+          </>
+        )}
+        <b className="gp-load-sub">Full Garmin data</b>
         <p>With your PC on and the Claude desktop app open, send this to Claude in the chat where this dashboard was built. Claude reads your latest Garmin data and every tab updates.</p>
         <div className="gp-load-row">
           <code ref={code}>{MSG}</code>

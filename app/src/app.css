@@ -26,3 +26,17 @@
 
 /* Cards in a row share a height; keep each card's content at the top instead of spreading it. */
 .gp-card { align-content: start; }
+
+/* Loading screen while the data loads and intervals.icu syncs. */
+.gp-splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); z-index: 50; }
+.gp-splash p { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); letter-spacing: .04em; }
+.gp-splash-ring { width: 56px; height: 56px; border-radius: 50%; border: 5px solid rgba(255,255,255,.09); border-top-color: #2bd96b; box-shadow: 0 0 18px rgba(43,217,107,.25); animation: gp-spin .9s linear infinite; }
+@keyframes gp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gp-splash-ring { animation-duration: 3s; } }
+
+/* Sync state next to "Updated". */
+.gp-sync-state { color: var(--color-fg-muted); }
+.gp-sync-err { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--color-bad); cursor: pointer; text-decoration: underline; }
+.gp-load-sub { margin-top: var(--cds-gap-md); }
+.gp-key-input { min-width: 0; flex: 1 1 14rem; margin: 0; }
+.gp-load:disabled { opacity: .5; cursor: default; }
