@@ -1,12 +1,23 @@
 # Garmin Recovery
 
-A static dashboard of my Garmin Connect data (runs, rides, training load, sleep and recovery), Oct 2025 – Nov 2026.
+A dashboard of my Garmin Connect data (runs, rides, training load, sleep and recovery), as an installable web app.
 
 **Live site:** https://cescorcio.github.io/garmin-dashboard/
 
 ## How it works
 
-Plain HTML, CSS and JavaScript — no build step. `index.html` loads the CSV files in `data/`, works out every figure in the browser (`dashboard.js`), and draws the charts with [d3](https://d3js.org) (bundled in `vendor/`). `runtime.js` handles loading the data, the calculations and redrawing when you change a time range or tab.
+A React + TypeScript app (Vite), with charts drawn by [Recharts](https://recharts.org). The source is in `app/`; the app loads the CSV files in `data/` at runtime and works out every figure in the browser.
+
+| Path | What it holds |
+|---|---|
+| `app/src/data/csv.ts` | Loads and parses the CSV files |
+| `app/src/data/calcs.ts` | Every calculation: training load, readiness, sleep, HRV, records… |
+| `app/src/charts/` | The Recharts charts |
+| `app/src/components/` | Cards, range buttons, rings, heatmap, body clock |
+| `app/src/pages/` | One file per tab: Today, Load, Run/Bike, Calendar, Sleep, Health |
+| `index.html`, `assets/`, `sw.js` | The built site, which GitHub Pages serves (do not edit by hand) |
+
+GitHub Pages serves the repository root, so the build is copied there. After a push that changes `app/`, the **Build the app** workflow rebuilds it and commits the result.
 
 | File | What it holds |
 |---|---|
@@ -23,13 +34,15 @@ Plain HTML, CSS and JavaScript — no build step. `index.html` loads the CSV fil
 
 ## Updating the data
 
-Replace the CSV files in `data/` with a fresh export (same columns) and push. GitHub Pages republishes in a minute or two.
+The **Update data from intervals.icu** workflow refreshes the CSV files every morning (and on demand from the Actions tab). A full Garmin export can also replace the files in `data/` (same columns). Data changes need no rebuild.
 
 ## Run locally
 
 ```sh
-python3 -m http.server 8000
-# open http://localhost:8000
+cd app
+npm install
+npm run dev        # http://localhost:5173, with the data served from ../data
+npm run build      # type-check, build, and copy the site to the repository root
 ```
 
 ## Install on your phone

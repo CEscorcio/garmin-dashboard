@@ -1,0 +1,28 @@
+/* Additions for the React + Recharts version. Everything else comes from dashboard.css. */
+
+/* Recharts draws its own tooltip wrapper; the card-style box is ours. */
+.gp-tip.gp-tip-rc { position: static; }
+.recharts-tooltip-wrapper { z-index: 3; outline: none; }
+.recharts-wrapper, .recharts-surface { overflow: visible; }
+.recharts-surface:focus, .recharts-wrapper:focus { outline: none; }
+.gp .recharts-cartesian-axis-tick-value, .gp .recharts-label { font-variant-numeric: tabular-nums; }
+.gp .recharts-reference-area-rect { shape-rendering: crispEdges; }
+
+/* Training Effect scale numbers under the bar. */
+.gp-te svg { display: block; }
+.gp-te-nums { display: flex; justify-content: space-between; padding: 0 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.gp .gp-advice .gp-te-nums { color: var(--wh-muted); }
+
+/* Consistency heatmap: the tooltip sits over the grid. */
+.gp-heat { position: relative; }
+
+/* Readiness trends: four panels on one time axis. */
+.gp-lt { display: grid; gap: 14px; }
+.gp-lt-title { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); margin: 0 0 4px 34px; }
+
+/* Rings fill their box. */
+.gp-wh-ring .recharts-responsive-container, .gp-ring .recharts-responsive-container { position: absolute; inset: 0; }
+.gp-wh-ring { position: relative; }
+
+/* Cards in a row share a height; keep each card's content at the top instead of spreading it. */
+.gp-card { align-content: start; }

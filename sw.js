@@ -1,9 +1,9 @@
-// Offline support: the app files are served from cache and refreshed in the background;
-// the data files are fetched fresh when online and fall back to the last copy offline.
-const CACHE = 'garmin-dashboard-v35';
-const SHELL = ['./', 'index.html', 'theme.css', 'dashboard.css', 'runtime.js', 'dashboard.js', 'vendor/d3.min.js',
-  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-const DATA = ['activities', 'all_sessions', 'body_battery', 'daily_load', 'health', 'health_long', 'profile', 'run_history', 'sleep', 'zones']
+// Offline support. The page and the data are fetched fresh when online and fall back to the
+// last copy offline. Built files in assets/ have a hash in their name, so a cached copy is
+// always the right one: they are served from cache and stored on first use.
+const CACHE = 'garmin-recovery-react-v1';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const DATA = ['activities', 'all_sessions', 'body_battery', 'daily_load', 'health', 'health_long', 'hrv', 'profile', 'run_history', 'sleep', 'zones']
   .map((n) => 'data/' + n + '.csv');
 
 self.addEventListener('install', (e) => {
@@ -14,18 +14,14 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const isData = new URL(req.url).pathname.includes('/data/');
-  if (isData || req.mode === 'navigate') {
-    // Network first, so new data and page changes show up as soon as they are online.
-    e.respondWith(fetch(req).then((res) => {
-      const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  const put = (res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; };
+  if (url.pathname.includes('/assets/')) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then(put)));
     return;
   }
-  // App files: answer from cache at once, refresh the copy in the background.
-  e.respondWith(caches.match(req).then((cached) => {
-    const fresh = fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }).catch(() => cached);
-    return cached || fresh;
-  }));
+  // Page, data, icons: network first, so new data and new versions show up at once.
+  e.respondWith(fetch(req).then(put).catch(() =>
+    caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
