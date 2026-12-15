@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Plan, Status } from '../data/calcs';
 import { useCalc, useDataState } from '../data/store';
-import { fHM, fLong, parseDay, show } from '../lib/format';
+import { fHM, fLong, fWeekdayLong, parseDay, show } from '../lib/format';
 import { Icon, V } from '../components/ui';
 import { Ring, TeScale } from '../components/widgets';
 
@@ -107,21 +107,33 @@ function AdviceCard() {
 
 const MD_ICON = { sleep: 'moon', wake: 'sun', run: 'run', bike: 'bike', other: 'bolt' } as const;
 function MyDayCard() {
-  const d = useCalc((c) => c.myDay);
+  const days = useCalc((c) => c.myDay);
   const loading = useDataState().status === 'loading';
+  // Named against the real date, so a day whose data is late is not called "Today".
+  const now = new Date(), iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = iso(now), yesterday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const name = (date: string) => (date === today ? 'Today' : date === yesterday ? 'Yesterday' : fWeekdayLong(parseDay(date)));
   return (
     <article className="gp-card gp-md-card">
-      <div className="gp-card-head"><h2>Activities</h2><span className="gp-md-date"><V>{d?.date ? fLong(parseDay(d.date)) : null}</V></span></div>
-      <div className={'gp-md-list' + (loading ? ' dash-skeleton' : '')}>
-        {d && !d.events.length && <p className="gp-note">Nothing recorded for this day yet.</p>}
-        {d?.events.map((r, i) => (
-          <div className={'gp-md-row gp-md-' + r.kind} key={r.name + i}>
-            <span className="gp-md-badge"><Icon kind={MD_ICON[r.kind]} /><b>{r.value}</b></span>
-            <span className="gp-md-name"><b>{r.name}</b><small>{r.detail}</small></span>
-            <span className="gp-md-time"><span>{r.t1}</span><span>{r.t2}</span></span>
-            <i className="gp-md-bar" />
-          </div>
+      <div className="gp-card-head"><h2>Activities</h2></div>
+      <div className={'gp-md-days' + (loading ? ' dash-skeleton' : '')}>
+        {days?.map((d) => (
+          <section className="gp-md-day" key={d.date} aria-label={name(d.date) + ', ' + fLong(parseDay(d.date))}>
+            <div className="gp-md-dayhead"><b>{name(d.date)}</b><span className="gp-md-date">{fLong(parseDay(d.date))}</span></div>
+            <div className="gp-md-list">
+              {!d.events.length && <p className="gp-note">Nothing recorded for this day.</p>}
+              {d.events.map((r, i) => (
+                <div className={'gp-md-row gp-md-' + r.kind} key={r.name + i}>
+                  <span className="gp-md-badge"><Icon kind={MD_ICON[r.kind]} /><b>{r.value}</b></span>
+                  <span className="gp-md-name"><b>{r.name}</b><small>{r.detail}</small></span>
+                  <span className="gp-md-time"><span>{r.t1}</span><span>{r.t2}</span></span>
+                  <i className="gp-md-bar" />
+                </div>
+              ))}
+            </div>
+          </section>
         ))}
+        {!loading && days && !days.length && <p className="gp-note">Nothing recorded yet.</p>}
       </div>
     </article>
   );

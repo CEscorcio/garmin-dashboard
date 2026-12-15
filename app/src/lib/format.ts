@@ -11,6 +11,7 @@ export const fLong = utcFormat('%b %-d, %Y');
 export const fCalDay = utcFormat('%a %-d %b');
 export const fMonth = utcFormat('%B %Y');
 export const fWeekday = utcFormat('%a');
+export const fWeekdayLong = utcFormat('%A');
 export const fDayNum = utcFormat('%-d');
 export const fIso = utcFormat('%Y-%m-%d');
 /** "Jan" for most months, the year for January. */

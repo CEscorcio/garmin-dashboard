@@ -496,9 +496,8 @@ export function trainingToday(r: Readiness | null, l: Latest | null): TrainingTo
 }
 
 export interface DayEvent { kind: 'sleep' | 'wake' | 'run' | 'bike' | 'other'; name: string; value: string; detail: string; t1: string; t2: string; t: number }
-/** The latest day in time order: bedtime, sleep, wake-up and each activity by start time (newest first). */
-export function myDay(acts: CsvRow[], sleep: CsvRow[], l: Latest | null, bb: CsvRow[]): { date: string | null; events: DayEvent[] } {
-  const day = l ? l.date : null;
+/** One day in time order: bedtime, sleep, wake-up and each activity by start time (newest first). */
+function dayEvents(day: string, acts: CsvRow[], sleep: CsvRow[], bb: CsvRow[]): DayEvent[] {
   const on = (r: CsvRow) => date10(r.date) === day;
   const s = sleep.find(on), b = bb.find(on), out: DayEvent[] = [];
   const hm = (t: string | null) => (t ? hmMin(t) : 2000);
@@ -516,7 +515,14 @@ export function myDay(acts: CsvRow[], sleep: CsvRow[], l: Latest | null, bb: Csv
       t1: a.start_time || '', t2: Math.round(num(a.duration_min)) + ' min · ' + a.distance_km + ' km', t: hm(a.start_time),
     });
   });
-  return { date: day, events: out.sort((x, y) => y.t - x.t) };
+  return out.sort((x, y) => y.t - x.t);
+}
+
+export interface MyDay { date: string; events: DayEvent[] }
+/** The latest day with data and the day before it, newest first. */
+export function myDay(acts: CsvRow[], sleep: CsvRow[], l: Latest | null, bb: CsvRow[]): MyDay[] {
+  if (!l) return [];
+  return [0, 1].map((k) => { const date = isoDay(dayN(l.date) - k); return { date, events: dayEvents(date, acts, sleep, bb) }; });
 }
 
 // ---------- Sleep ----------
