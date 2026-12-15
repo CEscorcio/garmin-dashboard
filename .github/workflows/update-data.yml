@@ -1,9 +1,17 @@
 name: Update data from intervals.icu
 
+# The owner's data is kept encrypted in data/vault.json (see scripts/vault.py). Each run opens it
+# with the DATA_PASSWORD secret, applies any rows Claude sealed into data/inbox/, adds the new days
+# from intervals.icu, and encrypts it again. Only vault.json and inbox.pub are ever committed.
+# Until DATA_PASSWORD exists, the files stay plain as before.
+
 on:
   schedule:
     - cron: '17 7 * * *'   # every morning about 07:17 Lisbon time (UTC in winter)
   workflow_dispatch: {}     # "Run workflow" button for a manual refresh
+  push:
+    branches: [main]
+    paths: ['data/inbox/**']   # Garmin rows sealed by Claude
 
 permissions:
   contents: write
@@ -15,20 +23,29 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+      DATA_PASSWORD: ${{ secrets.DATA_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install cryptography
+      - name: Open the encrypted data
+        if: env.DATA_PASSWORD != ''
+        run: python scripts/vault.py open
       - name: Fetch new data
-        env:
-          INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
         run: python scripts/update_from_intervals.py
+      - name: Encrypt the data again
+        if: env.DATA_PASSWORD != ''
+        run: python scripts/vault.py close
       - name: Commit and push
         run: |
           git config user.name "garmin-recovery-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data
+          git add -A data
           if git diff --cached --quiet; then echo "No new data"; exit 0; fi
           git commit -m "Data update $(date -u +%F)"
+          git pull --rebase
           git push

@@ -1,13 +1,11 @@
-// Offline support. The page and the data are fetched fresh when online and fall back to the
-// last copy offline. Built files in assets/ have a hash in their name, so a cached copy is
+// Offline support. The page and the data (the encrypted vault, or the CSV files before it) are
+// fetched fresh when online and fall back to the last copy offline. Built files in assets/ have a hash in their name, so a cached copy is
 // always the right one: they are served from cache and stored on first use.
-const CACHE = 'garmin-recovery-react-v1';
+const CACHE = 'garmin-recovery-react-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-const DATA = ['activities', 'all_sessions', 'body_battery', 'daily_load', 'health', 'health_long', 'hrv', 'profile', 'run_history', 'sleep', 'zones']
-  .map((n) => 'data/' + n + '.csv');
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...SHELL, ...DATA])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

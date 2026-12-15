@@ -19,6 +19,32 @@ export const FILES = {
 export type SourceId = keyof typeof FILES;
 export type Sources = Record<SourceId, CsvRow[]>;
 
+/** Columns of each file, for building data from intervals.icu alone. */
+export const HEADERS: Record<SourceId, string[]> = {
+  activities: ['activity_id', 'date', 'sport', 'type', 'name', 'duration_min', 'distance_km', 'avg_pace', 'avg_speed_kmh', 'avg_power_w', 'avg_hr', 'elevation_m', 'load', 'training_effect',
+    'z1_min', 'z2_min', 'z3_min', 'z4_min', 'z5_min', 'p1_min', 'p2_min', 'p3_min', 'p4_min', 'p5_min', 'p6_min', 'p7_min', 'cadence_spm', 'stride_cm',
+    'best_1k_s', 'best_5k_s', 'best_10k_s', 'best_half_s', 'pw_5s', 'pw_30s', 'pw_1m', 'pw_5m', 'pw_10m', 'pw_20m', 'pw_60m', 'start_time'],
+  all_sessions: ['date', 'sport', 'activity', 'minutes', 'load'],
+  body_battery: ['date', 'bb_high', 'bb_low', 'bb_latest', 'stress_pct', 'bb_charged', 'steps', 'steps_goal'],
+  daily_load: ['date', 'load'],
+  health: ['date', 'weight_kg', 'body_fat_pct', 'muscle_kg', 'bone_kg', 'water_pct', 'rhr_bpm', 'hrv_ms', 'spo2_pct', 'spo2_low_pct', 'respiration_brpm'],
+  health_long: ['date', 'bb_high', 'bb_low', 'rhr_bpm', 'sleep_score', 'sleep_h'],
+  profile: ['ftp_w', 'run_lthr_bpm', 'run_max_hr', 'run_threshold_pace', 'rest_hr', 'exported_at', 'ftp_intervals'],
+  run_history: ['date', 'run_km', 'z1_min', 'z2_min', 'z3_min', 'z4_min', 'z5_min'],
+  sleep: ['date', 'deep_h', 'rem_h', 'light_h', 'awake_h', 'score', 'bed_time', 'wake_time', 'total_h'],
+  hrv: ['date', 'hrv_ms', 'source'],
+  zone_config: ['sport', 'zone', 'name', 'low', 'high', 'unit', 'pct_low', 'pct_high'],
+};
+export const emptySources = (): Sources => Object.fromEntries(Object.keys(FILES).map((k) => [k, []])) as unknown as Sources;
+
+/** Sources from a set of file texts keyed by file name (as in the encrypted vault). */
+export function sourcesFromFiles(files: Record<string, string>): Sources {
+  return Object.fromEntries((Object.entries(FILES) as [SourceId, string][]).map(([id, url]) => {
+    const text = files[url.replace('data/', '')];
+    return [id, text ? parseCSV(text) : []];
+  })) as Sources;
+}
+
 export function parseCSV(text: string): CsvRow[] {
   const rows: string[][] = [];
   let row: string[] = [];

@@ -431,7 +431,7 @@ export const respiration = (health: CsvRow[]): Resp[] =>
   health.map((r) => ({ date: date10(r.date), brpm: num(r.respiration_brpm) })).filter((r) => fin(r.brpm)).sort(byDate);
 
 export interface HrvRow { date: string; hrv: number; base: number | null; avg7: number; lt: number; lo: number; hi: number; cv7: number | null; hrv_s: number | null; status: Status | null }
-/** Whoop HRV vs the mean of the previous 7 readings (needs 3): 100 at or above it, 0 at ≤75% of it. */
+/** Nightly HRV vs the mean of the previous 7 readings (needs 3): 100 at or above it, 0 at ≤75% of it. */
 export function hrvDaily(hrv: CsvRow[]): HrvRow[] {
   const rows = hrv.filter((r) => num(r.hrv_ms) > 0).map((r) => ({ date: date10(r.date), hrv: num(r.hrv_ms) })).sort(byDate);
   return rows.map((r, i) => {
@@ -679,6 +679,8 @@ export function createCalcs(src: Sources) {
     get healthLong() { return m('healthLong', () => healthLongStats(src.health_long)); },
     get respiration() { return m('respiration', () => respiration(src.health)); },
     get hrvDaily() { return m('hrvDaily', () => hrvDaily(src.hrv)); },
+    /** Where the latest HRV reading came from ("Whoop", "intervals.icu"…). */
+    get hrvSource() { return m('hrvSource', () => src.hrv.at(-1)?.source || null); },
     get hrvToday() { return m('hrvToday', () => hrvToday(c.hrvDaily)); },
     get recoveryDaily() { return m('recoveryDaily', () => recoveryDaily(c.healthLong, c.pmc, c.hrvDaily)); },
     get recoveryToday() { return m('recoveryToday', () => c.recoveryDaily.filter((r) => r.recovery_pct != null).at(-1) ?? null); },

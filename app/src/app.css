@@ -40,3 +40,15 @@
 .gp-load-sub { margin-top: var(--cds-gap-md); }
 .gp-key-input { min-width: 0; flex: 1 1 14rem; margin: 0; }
 .gp-load:disabled { opacity: .5; cursor: default; }
+
+/* Setup screen, before the app starts. */
+.gp-setup-page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.gp-setup { width: min(100%, 26rem); display: grid; gap: 16px; }
+.gp-setup .gp-title { margin: 0; }
+.gp-field { display: grid; gap: 6px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gp-field > span { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.gp-field .gp-search { margin: 0; width: 100%; }
+.gp-field small { color: var(--color-fg-muted); line-height: 1.4; }
+.gp-check { display: flex; gap: 8px; align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg); }
+.gp-setup-err { margin: 0; color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.gp-setup-go { justify-self: start; padding-inline: 22px; }

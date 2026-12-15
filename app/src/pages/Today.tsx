@@ -42,6 +42,7 @@ function ReadinessCard() {
   const r = useCalc((c) => c.recoveryToday);
   const tv = useCalc((c) => c.todayValues);
   const hrv = useCalc((c) => c.hrvToday);
+  const hrvSrc = useCalc((c) => c.hrvSource);
   const sleepH = tv?.sleep_h.value, bb = tv?.bb_high, st = tv?.stress;
   const zone = r?.acwr != null ? zoneOf(r.acwr) : null;
   const recColor = r?.status ? REC_VAR[r.status] : 'var(--wh-green)';
@@ -68,7 +69,7 @@ function ReadinessCard() {
           sub={<>Day avg · {sign(st?.delta)}{show(st?.delta)} vs 4-wk avg</>} />
         <Dial id="dial-hrv" cls="gp-wh-small" num={show(hrv?.hrv)} unit="ms" label="HRV"
           ring={<Ring frac={hrv ? hrv.hrv / 120 : null} color={hrv?.status ? REC_VAR[hrv.status] : 'var(--wh-green)'} label={'HRV: ' + show(hrv?.hrv) + ' ms'} />}
-          sub={<>7-day avg {show(hrv?.base)} ms · Whoop</>} />
+          sub={<>7-day avg {show(hrv?.base)} ms{hrvSrc ? ' · ' + hrvSrc : ''}</>} />
       </div>
     </article>
   );

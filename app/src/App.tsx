@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCalc, useDataState, useSync } from './data/store';
-import { firstAsk, getKey } from './data/intervals';
+import { checkKey } from './data/intervals';
+import { legacyKey, type Setup } from './data/setup';
+import { deriveKey, fetchVault, openVault } from './data/vault';
 import { fStamp } from './lib/format';
 import { V } from './components/ui';
 import { TodayPage } from './pages/Today';
@@ -29,8 +31,8 @@ export function App() {
   const [panel, setPanel] = useState(false);
   const data = useDataState();
   const sync = useSync();
-  // The first time the app opens without an intervals.icu key, open the panel once to ask for it.
-  useEffect(() => { if (data.status === 'ok' && !getKey() && firstAsk()) setPanel(true); }, [data.status]);
+  const title = sync.setup?.name ? `${sync.setup.name}’s Recovery` : 'Garmin Recovery';
+  useEffect(() => { document.title = title; }, [title]);
   const lastTrain = useRef<Page>(TRAIN.includes(page) ? page : 'training');
   const go = (p: Page) => {
     if (TRAIN.includes(p)) lastTrain.current = p;
@@ -45,12 +47,13 @@ export function App() {
   const top = TRAIN.includes(page) ? 'training' : page;
   const exported = useCalc((c) => c.src.profile[0]?.exported_at ?? null);
 
+  if (data.status === 'setup') return <SetupScreen error={data.error} />;
   if (data.status === 'loading') return <Splash syncing={sync.phase === 'syncing'} />;
   return (
     <div className="gp" id="gp">
       <header className="gp-head" id="gp-head">
         <div className="gp-title-row">
-          <h1 className="gp-title" id="gp-title">Garmin Recovery</h1>
+          <h1 className="gp-title" id="gp-title">{title}</h1>
           <button type="button" className="gp-load gp-load-ic" id="gp-load" aria-expanded={panel} aria-controls="gp-load-panel" aria-label="Update data" title="Update data"
             onClick={() => setPanel(!panel)}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg>
@@ -112,7 +115,6 @@ function Splash({ syncing }: { syncing: boolean }) {
 /** intervals.icu key and sync, and the message that asks Claude for the full Garmin data. */
 function UpdatePanel({ onClose }: { onClose: () => void }) {
   const sync = useSync();
-  const [key, setKeyText] = useState('');
   const [status, setStatus] = useState<'copied' | 'selected' | null>(null);
   const code = useRef<HTMLElement>(null);
   const copy = () => {
@@ -129,26 +131,15 @@ function UpdatePanel({ onClose }: { onClose: () => void }) {
     <div className="gp-load-panel" id="gp-load-panel" role="region" aria-label="Update data">
       <div className="gp-load-text">
         <b>intervals.icu</b>
-        {sync.hasKey ? (
-          <>
-            <p>
-              The app syncs with intervals.icu each time it opens.{' '}
-              {busy ? 'Syncing now…' : sync.error ? sync.error : sync.at ? 'Last sync ' + fStamp(sync.at) + '.' : ''}
-            </p>
-            <div className="gp-load-row">
-              <button type="button" className="gp-load" disabled={busy} onClick={() => sync.sync()}>{busy ? 'Syncing…' : 'Sync now'}</button>
-              <button type="button" className="gp-link" onClick={sync.forgetKey}>Remove key</button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p>Paste your intervals.icu API key (Settings → Developer Settings) to sync each time the app opens. It stays only on this device.</p>
-            <form className="gp-load-row" onSubmit={(e) => { e.preventDefault(); if (key.trim()) sync.saveKey(key); }}>
-              <input className="gp-search gp-key-input" type="password" autoComplete="off" placeholder="API key" aria-label="intervals.icu API key" value={key} onChange={(e) => setKeyText(e.target.value)} />
-              <button type="submit" className="gp-load" disabled={!key.trim() || busy}>Save and sync</button>
-            </form>
-          </>
-        )}
+        <p>
+          {sync.setup?.name ? sync.setup.name + '’s data syncs' : 'Your data syncs'} with intervals.icu each time the app opens.{' '}
+          {busy ? 'Syncing now…' : sync.error ? sync.error : sync.at ? 'Last sync ' + fStamp(sync.at) + '.' : ''}
+        </p>
+        <div className="gp-load-row">
+          <button type="button" className="gp-load" disabled={busy} onClick={() => sync.sync()}>{busy ? 'Syncing…' : 'Sync now'}</button>
+          <button type="button" className="gp-link" onClick={sync.signOut}>Switch person</button>
+        </div>
+        {sync.owner && <>
         <b className="gp-load-sub">Full Garmin data</b>
         <p>With your PC on and the Claude desktop app open, send this to Claude in the chat where this dashboard was built. Claude reads your latest Garmin data and every tab updates.</p>
         <div className="gp-load-row">
@@ -159,8 +150,62 @@ function UpdatePanel({ onClose }: { onClose: () => void }) {
           {status === 'copied' && 'Copied. Paste it into your Claude chat.'}
           {status === 'selected' && 'Selected. Press Ctrl+C to copy, then paste it into your Claude chat.'}
         </span>
+        </>}
       </div>
       <button type="button" className="gp-link" onClick={onClose}>Close</button>
+    </div>
+  );
+}
+
+/** Asked before the app starts: name, intervals.icu key and, on the owner's devices, the data password. */
+function SetupScreen({ error }: { error?: string }) {
+  const sync = useSync();
+  const [name, setName] = useState(sync.setup?.name ?? '');
+  const [key, setKey] = useState(sync.setup?.key ?? legacyKey());
+  const [mine, setMine] = useState(!!error || !!sync.setup?.owner);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(error ?? '');
+  const submit = async () => {
+    setBusy(true); setMsg('');
+    try {
+      const athlete = await checkKey(key.trim());
+      const s: Setup = { name: name.trim() || athlete.name || '', key: key.trim() };
+      if (mine) {
+        const vault = await fetchVault();
+        if (vault) {
+          const k = await deriveKey(password, vault);
+          await openVault(vault, k); // throws WrongPassword
+          s.owner = k;
+        } else s.owner = 'plain';
+      }
+      sync.start(s);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="gp gp-setup-page">
+      <form className="gp-card gp-setup" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <h1 className="gp-title">Garmin Recovery</h1>
+        <p className="gp-note">Your training, sleep and recovery, from your Garmin through intervals.icu. What you type here stays on this device.</p>
+        <label className="gp-field"><span>Your name</span>
+          <input className="gp-search" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="e.g. João" />
+        </label>
+        <label className="gp-field"><span>intervals.icu API key</span>
+          <input className="gp-search" type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" required placeholder="API key" />
+          <small>On intervals.icu: Settings → Developer Settings → API key. Your Garmin account must be connected to intervals.icu.</small>
+        </label>
+        <label className="gp-check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> This is my own dashboard (I have the data password)</label>
+        {mine && (
+          <label className="gp-field"><span>Data password</span>
+            <input className="gp-search" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Data password" />
+          </label>
+        )}
+        {msg && <p className="gp-setup-err" role="alert">{msg}</p>}
+        <button type="submit" className="gp-load gp-setup-go" disabled={busy || !key.trim()}>{busy ? 'Checking…' : 'Start'}</button>
+      </form>
     </div>
   );
 }

@@ -32,6 +32,16 @@ GitHub Pages serves the repository root, so the build is copied there. After a p
 | `data/profile.csv` | Thresholds, max HR, fitness age, export time |
 | `data/zones.csv` | HR and power zones |
 
+## One app, everyone's own data
+
+On first opening the app asks for a **name** and an **intervals.icu API key** (Settings → Developer Settings on intervals.icu; the Garmin account must be connected to intervals.icu). Everything typed there stays on that device.
+
+- **Friends** see only their own data: the app builds the dashboard from the last 12 months of their intervals.icu data and never loads the files in this repository.
+- **The owner** also ticks "This is my own dashboard" and types the data password. The owner's Garmin data is kept encrypted in `data/vault.json` (AES-256-GCM, key from the password through PBKDF2-SHA256), so it is unreadable to anyone else even though the repository is public. The device keeps only the derived key, never the password.
+- **Switch person** in the update panel forgets everything the device kept.
+
+The daily workflow opens the vault with the `DATA_PASSWORD` secret, adds the new days and encrypts it again. Garmin rows added by hand are sealed with `data/inbox.pub` (`python scripts/vault.py seal hrv.csv=rows.csv`) into `data/inbox/`, which only the workflow can open.
+
 ## Updating the data
 
 **When the app opens** it syncs with intervals.icu: tap the refresh button, paste your intervals.icu API key once (it stays only on that device, never in this repository), and from then on every opening shows a loading screen while it fetches the latest days. If intervals.icu cannot be reached, the app uses the last data it synced on that device.
