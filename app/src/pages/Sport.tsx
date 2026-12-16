@@ -18,8 +18,16 @@ export function RunPage() {
   const t = useCalc((c) => c.thresholds);
   const p = useCalc((c) => c.src.profile[0]);
   const best = useCalc((c) => c.bestAll);
-  // The owner's zone plan; friends have none, so the cards do not show for them.
-  const plan = useCalc((c) => c.src.plan ?? null);
+  // Zones for whoever's data this is: the owner's plan, or worked out from their own settings and runs.
+  const rz = useCalc((c) => c.runZones);
+  const hrNote = !rz ? '' : rz.source === 'plan'
+    ? 'From your races: half marathons at 163–165 bpm and 10 km at 166–168 bpm put the threshold (LT2) near 166 bpm. LT1 is about 89% of it.'
+    : rz.source === 'settings'
+      ? `From the threshold heart rate on your watch or intervals.icu (${rz.plan.hr.lt2} bpm). LT1 is about 89% of it. Zones by % of threshold: below 85, 85–89, 90–94, 95–99, 100 and up.`
+      : `Threshold (LT2) estimated at ${rz.plan.hr.lt2} bpm from your hardest 30–110 minute runs of the last year. LT1 is about 89% of it. Set your threshold heart rate in intervals.icu for a firmer figure.`;
+  const paceNote = rz?.paceFrom === 'plan'
+    ? 'Matched to the heart-rate zones above, from your half marathon (4:11/km) and 10 km (3:59/km). Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.'
+    : 'The pace you run at each zone’s heart rate, from your runs of the last 90 days. Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.';
   return (
     <>
       <h2 className="gp-section" id="h-run-28">Last 28 days, against the 28 before</h2>
@@ -91,17 +99,15 @@ export function RunPage() {
         <ZoneList sport="run" />
       </Card>
 
-      {plan && (
-        <>
-          <Card id="card-hr-plan" title="Heart-rate zones: Garmin vs proposed"
-            note="Proposed from your races: half marathons at 163–165 bpm and 10 km at 166–168 bpm put the threshold (LT2) near 166 bpm; LT1 is estimated at about 89% of it.">
-            <HrZoneBands plan={plan} />
-          </Card>
-          <Card id="card-pace-plan" title="Pace zones"
-            note="Matched to the heart-rate zones above, from your half marathon (4:11/km) and 10 km (3:59/km). Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.">
-            <PaceZoneBands plan={plan} />
-          </Card>
-        </>
+      {rz && (
+        <Card id="card-hr-plan" title="Your heart-rate zones" note={hrNote}>
+          <HrZoneBands plan={rz.plan} />
+        </Card>
+      )}
+      {rz?.paceFrom && (
+        <Card id="card-pace-plan" title="Your pace zones" note={paceNote}>
+          <PaceZoneBands plan={rz.plan} />
+        </Card>
       )}
 
       <Card id="card-run-table" title="All runs" range="t-run" note="Selected period. Click a column heading to sort; click again to reverse.">

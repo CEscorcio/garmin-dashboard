@@ -82,14 +82,18 @@ function Bands({ rows, lo, hi, ticks, tick, caption, label }: { rows: Row[]; lo:
 
 const Z = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const;
 
-/** Heart-rate zones: Garmin's current ones, the proposed ones and the LT1/LT2 system. */
+/** Heart-rate zones: the watch's current ones (when known), the recommended ones and the LT1/LT2 system. */
 export function HrZoneBands({ plan }: { plan: ZonePlan }) {
   const { hr } = plan;
-  const lo = 100, hi = 190;
+  // Scale from 100 bpm (or lower, for low zones) to just past the highest zone edge.
+  const top = Math.max(hr.max, ...(hr.garmin ?? []).map((z) => z[1]), ...hr.proposed.map((z) => z[1]));
+  const lo = Math.min(100, Math.floor(Math.min(...hr.proposed.map((z) => z[0])) / 10) * 10), hi = Math.ceil((top + 1) / 10) * 10;
+  const hrTicks: number[] = [];
+  for (let t = lo; t <= hi; t += 10) hrTicks.push(t);
   const lab = (z: [number, number], i: number, n: number) => (i === 0 ? '≤' + z[1] : i === n - 1 ? z[0] + '–' + z[1] : z[0] + '–' + z[1]);
   const rows: Row[] = [
-    { title: 'Garmin now', bands: hr.garmin.map((z, i) => ({ name: Z[i], from: Math.max(lo, z[0]), to: z[1] + 1, label: lab(z, i, 5), color: COL[Z[i]] })) },
-    { title: `Proposed (LT2 = ${hr.lt2} bpm)`, bands: hr.proposed.map((z, i) => ({ name: Z[i], from: Math.max(lo, z[0]), to: z[1] + 1, label: i === 0 ? '<' + (z[1] + 1) : z[0] + '–' + z[1], color: COL[Z[i]] })) },
+    ...(hr.garmin?.length === 5 ? [{ title: 'Your watch now', bands: hr.garmin.map((z, i) => ({ name: Z[i], from: Math.max(lo, z[0]), to: z[1] + 1, label: lab(z, i, 5), color: COL[Z[i]] })) }] : []),
+    { title: `Recommended (LT2 = ${hr.lt2} bpm)`, bands: hr.proposed.map((z, i) => ({ name: Z[i], from: Math.max(lo, z[0]), to: z[1] + 1, label: i === 0 ? '<' + (z[1] + 1) : z[0] + '–' + z[1], color: COL[Z[i]] })) },
     {
       title: 'LT1 / LT2', marks: [{ at: hr.lt1, label: 'LT1 ' + hr.lt1, kind: 'line' }, { at: hr.lt2, label: 'LT2 ' + hr.lt2, kind: 'line' }],
       bands: [
@@ -99,8 +103,8 @@ export function HrZoneBands({ plan }: { plan: ZonePlan }) {
       ],
     },
   ];
-  return <Bands rows={rows} lo={lo} hi={hi} ticks={[100, 110, 120, 130, 140, 150, 160, 170, 180, 190]} tick={String}
-    caption={`bpm · max HR ${hr.max} · resting ${hr.rest}`} label={`Heart-rate zones. Proposed: ${rows[1].bands.map((b) => b.name + ' ' + b.label).join(', ')}`} />;
+  return <Bands rows={rows} lo={lo} hi={hi} ticks={hrTicks} tick={String}
+    caption={`bpm · max HR ${hr.max}${hr.rest ? ' · resting ' + hr.rest : ''}`} label={`Heart-rate zones. Recommended: ${rows[rows.length - 2].bands.map((b) => b.name + ' ' + b.label).join(', ')}`} />;
 }
 
 /** Pace zones, faster to the right, with race paces marked. */

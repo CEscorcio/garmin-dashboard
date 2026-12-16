@@ -1,7 +1,7 @@
 // Every figure the dashboard shows, computed from the raw CSV rows.
 // The formulas are the same as in the previous version of the app.
 import { median } from 'd3-array';
-import type { CsvRow, Sources } from './csv';
+import type { CsvRow, Sources, ZonePlan } from './csv';
 import {
   byDate, clockText, date10, dayN, fin, hmMin, isoDay, mean, mondayOf, num, numOrNull, paceSec, paceText, r1, r2, sd,
 } from './util';
@@ -266,6 +266,60 @@ export function thresholds(acts: CsvRow[], profile: CsvRow[]): Thresholds {
   return {
     ftp_w: icu > 0 ? icu : best20 ? Math.round(best20 * 0.95) : null, ftp_from_intervals: icu > 0, best_20m_w: best20 || null,
     run_lthr_bpm: lthr, run_threshold_pace: pace ? paceText(pace) : '',
+  };
+}
+
+export type ZoneSource = 'plan' | 'settings' | 'estimate';
+export interface RunZones { plan: ZonePlan; source: ZoneSource; paceFrom: 'plan' | 'runs' | null }
+/**
+ * Heart-rate and pace zones for whoever's data this is.
+ * LT2 heart rate: the owner's zone plan if there is one; else the threshold heart rate set on the watch or in
+ * intervals.icu; else estimated from the hardest 30–110 minute runs of the last year (average HR adjusted for
+ * length: a 40-minute effort runs about 1% above threshold, a 90-minute one about 2% below).
+ * LT1 = 89% of LT2. Five zones by % of LT2: <85, 85–89, 90–94, 95–99, ≥100.
+ * Paces: the plan's, else read off a straight-line fit of pace against heart rate over the last 90 days of runs.
+ */
+export function runZones(acts: CsvRow[], profile: CsvRow[], cfg: CsvRow[], plan: ZonePlan | undefined, best: BestAll[]): RunZones | null {
+  const runs = acts.filter((a) => a.sport === 'run' && num(a.avg_hr) > 0);
+  const watch = cfg.filter((z) => z.sport === 'run').map((z) => [num(z.low), numOrNull(z.high) ?? num(profile[0]?.run_max_hr) ?? 0] as [number, number]);
+  const watchZones = watch.length === 5 && watch.every(([lo]) => Number.isFinite(lo)) ? watch : [];
+  if (plan) return { plan: { ...plan, hr: { ...plan.hr, garmin: plan.hr.garmin?.length ? plan.hr.garmin : watchZones } }, source: 'plan', paceFrom: 'plan' };
+  if (!runs.length) return null;
+  const end = Math.max(...runs.map((a) => dayN(a.date)));
+  let lt2 = num(profile[0]?.run_lthr_bpm), source: ZoneSource = 'settings';
+  if (!(lt2 > 0)) {
+    const est = runs.filter((a) => end - dayN(a.date) < 365 && num(a.duration_min) >= 30 && num(a.duration_min) <= 110)
+      .map((a) => num(a.avg_hr) * (1 + (num(a.duration_min) - 60) * 0.0006)).sort((x, y) => y - x).slice(0, 3);
+    if (!est.length) return null;
+    lt2 = Math.round(mean(est)); source = 'estimate';
+  }
+  const max = num(profile[0]?.run_max_hr) > lt2 ? num(profile[0]?.run_max_hr) : Math.round(lt2 * 1.1);
+  const rest = num(profile[0]?.rest_hr) || 0;
+  const lt1 = Math.round(lt2 * 0.89);
+  const at = (p: number) => Math.round((lt2 * p) / 100);
+  const hrZones: [number, number][] = [[Math.max(100, rest), at(85) - 1], [at(85), lt1], [lt1 + 1, at(94)], [at(94) + 1, lt2 - 1], [lt2, max]];
+  // Pace at a heart rate, from the fit over recent runs (needs 5 runs, and pace must get faster as HR rises).
+  const pts = runs.filter((a) => end - dayN(a.date) < 90 && a.avg_pace).map((a) => [num(a.avg_hr), paceSec(a.avg_pace)] as const);
+  let paceAt: ((hr: number) => number) | null = null;
+  if (pts.length >= 5) {
+    const mx = mean(pts.map((p) => p[0])), my = mean(pts.map((p) => p[1]));
+    const den = pts.reduce((t, p) => t + (p[0] - mx) ** 2, 0);
+    const b = den ? pts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0) / den : 0;
+    if (b < 0) paceAt = (hr) => Math.round(my + b * (hr - mx));
+  }
+  const pace = paceAt ? (() => {
+    const t = (sec: number) => paceText(sec);
+    const b = [paceAt(hrZones[1][0]), paceAt(lt1), paceAt(hrZones[3][0]), paceAt(lt2)]; // Z1|Z2, Z2|Z3, Z3|Z4, Z4|Z5 edges
+    const slow = Math.ceil((b[0] + 45) / 20) * 20, fast = Math.floor((b[3] - 25) / 20) * 20;
+    return {
+      lt1: t(b[1] + 1), lt2: t(b[3]),
+      zones: [[t(slow), t(b[0] + 1)], [t(b[0]), t(b[1] + 1)], [t(b[1]), t(b[2] + 1)], [t(b[2]), t(b[3] + 1)], [t(b[3]), t(fast)]] as [string, string][],
+      races: best.filter((r) => r.distance === 'Half marathon' || r.distance === '10 km').map((r) => [(r.distance === '10 km' ? '10 km ' : 'Half ') + r.pace, r.pace] as [string, string]),
+    };
+  })() : null;
+  return {
+    plan: { hr: { max, rest, lt1, lt2, garmin: watchZones, proposed: hrZones }, pace: pace ?? { lt1: '', lt2: '', zones: [], races: [] } },
+    source, paceFrom: pace ? 'runs' : null,
   };
 }
 
@@ -675,6 +729,7 @@ export function createCalcs(src: Sources) {
     get ftpTrend() { return m('ftpTrend', () => ftpTrend(src.activities)); },
     get thresholds() { return m('thresholds', () => thresholds(src.activities, src.profile)); },
     get zones() { return m('zones', () => zonesLive(src.zone_config, c.thresholds)); },
+    get runZones() { return m('runZones', () => runZones(src.activities, src.profile, src.zone_config, src.plan, c.bestAll)); },
     get calendarSessions() { return m('calendarSessions', () => calendarSessions(src.activities)); },
     get calendarWeeks() { return m('calendarWeeks', () => calendarWeeks(src.activities, c.pmc)); },
     get calendarDays() { return m('calendarDays', () => calendarDays(src.health_long, src.health)); },

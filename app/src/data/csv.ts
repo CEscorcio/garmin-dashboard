@@ -19,7 +19,7 @@ export const FILES = {
 export type SourceId = keyof typeof FILES;
 /** The owner's training zones (data/zones_plan.json): heart rate and pace, set from race results. */
 export interface ZonePlan {
-  hr: { max: number; rest: number; lt1: number; lt2: number; garmin: [number, number][]; proposed: [number, number][] };
+  hr: { max: number; rest: number; lt1: number; lt2: number; garmin?: [number, number][]; proposed: [number, number][] };
   pace: { lt1: string; lt2: string; zones: [string, string][]; races: [string, string][] };
 }
 export type Sources = Record<SourceId, CsvRow[]> & { plan?: ZonePlan };
