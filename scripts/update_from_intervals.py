@@ -114,8 +114,11 @@ H = {c: i for i, c in enumerate(head)}
 # intervals.icu load is on a different scale from Garmin's training load: keep the raw value and scale it
 # by the median Garmin/intervals ratio over activities both sources have.
 SF = D + 'intervals_state.json'
-state = json.load(open(SF)) if os.path.exists(SF) else {'factor': None, 'raw': {}, 'sess': []}
-if not state['raw']:  # first runs before this file existed added raw loads from Dec 4 2026
+had_state = os.path.exists(SF)
+state = json.load(open(SF)) if had_state else {'factor': None, 'raw': {}, 'sess': []}
+# Only when the file is missing: the first runs before it existed added raw loads from Dec 4 2026.
+# (An empty state is normal after Garmin data replaced those days; rebuilding it then would rescale Garmin loads.)
+if not had_state:
     for r in rows:
         if r[1] >= '2026-12-04' and not r[H['training_effect']] and r[H['load']]:
             state['raw'][r[0]] = float(r[H['load']])
@@ -151,6 +154,9 @@ for a in sorted(acts, key=lambda a: a.get('start_date_local') or ''):
     raw = pick(a, 'icu_training_load', 'training_load')
     load = round(float(raw) * F) if raw not in (None, '') else None
     mins = round(secs / 60)
+    # A session Garmin already exported (same day, same length) is not counted twice.
+    if any(r[0] == date and abs(int(float(r[3] or 0)) - mins) <= 1 for r in sess):
+        continue
     gtype = {'Run': 'running', 'TrailRun': 'trail_running', 'VirtualRun': 'treadmill_running', 'Ride': 'cycling', 'VirtualRide': 'indoor_cycling', 'Swim': 'lap_swimming', 'WeightTraining': 'strength_training', 'Walk': 'walking'}.get(t, t.lower())
     sess.append([date, GROUP.get(sport, 'Swim' if sport == 'swim' else 'Other'), gtype, str(mins), num(load, 0)])
     if raw not in (None, ''):
