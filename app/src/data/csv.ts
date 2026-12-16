@@ -17,7 +17,13 @@ export const FILES = {
 } as const;
 
 export type SourceId = keyof typeof FILES;
-export type Sources = Record<SourceId, CsvRow[]>;
+/** The owner's training zones (data/zones_plan.json): heart rate and pace, set from race results. */
+export interface ZonePlan {
+  hr: { max: number; rest: number; lt1: number; lt2: number; garmin: [number, number][]; proposed: [number, number][] };
+  pace: { lt1: string; lt2: string; zones: [string, string][]; races: [string, string][] };
+}
+export type Sources = Record<SourceId, CsvRow[]> & { plan?: ZonePlan };
+const parsePlan = (text: string | undefined): ZonePlan | undefined => { try { return text ? JSON.parse(text) : undefined; } catch { return undefined; } };
 
 /** Columns of each file, for building data from intervals.icu alone. */
 export const HEADERS: Record<SourceId, string[]> = {
@@ -39,10 +45,12 @@ export const emptySources = (): Sources => Object.fromEntries(Object.keys(FILES)
 
 /** Sources from a set of file texts keyed by file name (as in the encrypted vault). */
 export function sourcesFromFiles(files: Record<string, string>): Sources {
-  return Object.fromEntries((Object.entries(FILES) as [SourceId, string][]).map(([id, url]) => {
+  const src = Object.fromEntries((Object.entries(FILES) as [SourceId, string][]).map(([id, url]) => {
     const text = files[url.replace('data/', '')];
     return [id, text ? parseCSV(text) : []];
-  })) as Sources;
+  })) as unknown as Sources;
+  src.plan = parsePlan(files['zones_plan.json']);
+  return src;
 }
 
 export function parseCSV(text: string): CsvRow[] {
@@ -80,5 +88,7 @@ export async function loadSources(): Promise<Sources> {
       return [id, parseCSV(await res.text())] as const;
     }),
   );
-  return Object.fromEntries(entries) as Sources;
+  const src = Object.fromEntries(entries) as unknown as Sources;
+  try { const r = await fetch('data/zones_plan.json', { cache: 'no-cache' }); if (r.ok) src.plan = parsePlan(await r.text()); } catch { /* optional */ }
+  return src;
 }

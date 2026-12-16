@@ -6,6 +6,7 @@ import { ChartBox, Card, Key, Tile, V } from '../components/ui';
 import { BestChart, EfficiencyChart, FormChart, FtpChart, PowerCurveChart, RunIntensityChart, RunYearChart, TrendChart, WeeklyChart } from '../charts/sport';
 import { BAD, C, MUTED, OK, WARN } from '../charts/common';
 import { ActivityTable, ZoneList } from './parts';
+import { HrZoneBands, PaceZoneBands } from '../components/ZoneBands';
 
 const sign = (v: number | null | undefined) => (v != null && v > 0 ? '+' : '');
 function useSummary(sport: 'run' | 'bike'): SportSummary | null {
@@ -17,6 +18,8 @@ export function RunPage() {
   const t = useCalc((c) => c.thresholds);
   const p = useCalc((c) => c.src.profile[0]);
   const best = useCalc((c) => c.bestAll);
+  // The owner's zone plan; friends have none, so the cards do not show for them.
+  const plan = useCalc((c) => c.src.plan ?? null);
   return (
     <>
       <h2 className="gp-section" id="h-run-28">Last 28 days, against the 28 before</h2>
@@ -87,6 +90,19 @@ export function RunPage() {
       <Card id="card-zones-run" title="Heart-rate zones" range="zl-run" note="As set on your Garmin from your running threshold heart rate, with your time in each zone over the selected period.">
         <ZoneList sport="run" />
       </Card>
+
+      {plan && (
+        <>
+          <Card id="card-hr-plan" title="Heart-rate zones: Garmin vs proposed"
+            note="Proposed from your races: half marathons at 163–165 bpm and 10 km at 166–168 bpm put the threshold (LT2) near 166 bpm; LT1 is estimated at about 89% of it.">
+            <HrZoneBands plan={plan} />
+          </Card>
+          <Card id="card-pace-plan" title="Pace zones"
+            note="Matched to the heart-rate zones above, from your half marathon (4:11/km) and 10 km (3:59/km). Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.">
+            <PaceZoneBands plan={plan} />
+          </Card>
+        </>
+      )}
 
       <Card id="card-run-table" title="All runs" range="t-run" note="Selected period. Click a column heading to sort; click again to reverse.">
         <ActivityTable sport="run" />

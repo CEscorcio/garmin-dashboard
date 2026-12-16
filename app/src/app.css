@@ -59,3 +59,18 @@
 .gp-md-day + .gp-md-day { padding-top: 16px; border-top: 1px solid var(--color-border-line); }
 .gp-md-dayhead { display: flex; align-items: baseline; gap: 8px; }
 .gp-md-dayhead b { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg); }
+
+/* Zone bands (owner's heart-rate and pace zones). */
+.gp-zb { width: 100%; min-width: 0; overflow: hidden; }
+.gp-zb svg { display: block; overflow: visible; }
+.gp-zb-title { font-size: 15px; font-weight: 700; fill: var(--color-fg); }
+.gp-zb-name { font-size: 15px; font-weight: 700; fill: #fff; }
+.gp-zb-range { font-size: 11.5px; fill: #fff; opacity: .92; font-variant-numeric: tabular-nums; }
+.gp-zb-mark, .gp-zb-arrow { font-size: 12px; font-weight: 700; fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.gp-zb-arrow { font-weight: 500; }
+.gp-zb-cap { margin: 2px 0 0; text-align: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gp-zb-list { display: grid; gap: 8px; margin-top: 8px; font-size: var(--cds-font-size-caption); color: var(--color-fg); }
+.gp-zb-list > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.gp-zb-list b { flex-basis: 100%; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); }
+.gp-zb-list span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gp-zb-list i { width: 10px; height: 10px; border-radius: 3px; }
