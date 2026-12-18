@@ -50,7 +50,7 @@ function Bands({ rows, lo, hi, ticks, tick, caption, label }: { rows: Row[]; lo:
               {r.marks?.map((m, k) => m.kind === 'line' ? (
                 <g key={m.label}>
                   <line x1={x(m.at)} x2={x(m.at)} y1={by - 6} y2={by + barH + 6} stroke="var(--color-fg)" strokeWidth={2} />
-                  <text className="gp-zb-mark" x={x(m.at)} y={by + barH + 20} textAnchor="middle">{m.label}</text>
+                  <text className="gp-zb-mark" x={x(m.at)} y={by + barH + 20 + (k > 0 && Math.abs(x(m.at) - x(r.marks![k - 1].at)) < m.label.length * 7.5 ? 14 : 0)} textAnchor="middle">{m.label}</text>
                 </g>
               ) : (
                 <g key={m.label}>

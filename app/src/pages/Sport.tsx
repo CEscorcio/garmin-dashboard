@@ -27,7 +27,7 @@ export function RunPage() {
       : `Threshold (LT2) estimated at ${rz.plan.hr.lt2} bpm from your hardest 30–110 minute runs of the last year. LT1 is about 89% of it. Set your threshold heart rate in intervals.icu for a firmer figure.`;
   const paceNote = rz?.paceFrom === 'plan'
     ? 'Matched to the heart-rate zones above, from your half marathon (4:11/km) and 10 km (3:59/km). Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.'
-    : 'The pace you run at each zone’s heart rate, from your runs of the last 90 days. Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.';
+    : `Threshold pace (LT2) ${rz?.plan.pace.lt2}/km, from your two fastest runs of 5 km or more in the last 6 months, each turned into an equivalent one-hour pace. Pace holds on flat ground in mild weather; on hills or in heat, go by heart rate.`;
   return (
     <>
       <h2 className="gp-section" id="h-run-28">Last 28 days, against the 28 before</h2>

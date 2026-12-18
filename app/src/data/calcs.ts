@@ -277,7 +277,7 @@ export interface RunZones { plan: ZonePlan; source: ZoneSource; paceFrom: 'plan'
  * intervals.icu; else estimated from the hardest 30–110 minute runs of the last year (average HR adjusted for
  * length: a 40-minute effort runs about 1% above threshold, a 90-minute one about 2% below).
  * LT1 = 89% of LT2. Five zones by % of LT2: <85, 85–89, 90–94, 95–99, ≥100.
- * Paces: the plan's, else read off a straight-line fit of pace against heart rate over the last 90 days of runs.
+ * Paces: the plan's, else set from the threshold pace of the fastest runs of the last 6 months (see below).
  */
 export function runZones(acts: CsvRow[], profile: CsvRow[], cfg: CsvRow[], plan: ZonePlan | undefined, best: BestAll[]): RunZones | null {
   const runs = acts.filter((a) => a.sport === 'run' && num(a.avg_hr) > 0);
@@ -298,22 +298,20 @@ export function runZones(acts: CsvRow[], profile: CsvRow[], cfg: CsvRow[], plan:
   const lt1 = Math.round(lt2 * 0.89);
   const at = (p: number) => Math.round((lt2 * p) / 100);
   const hrZones: [number, number][] = [[Math.max(100, rest), at(85) - 1], [at(85), lt1], [lt1 + 1, at(94)], [at(94) + 1, lt2 - 1], [lt2, max]];
-  // Pace at a heart rate, from the fit over recent runs (needs 5 runs, and pace must get faster as HR rises).
-  const pts = runs.filter((a) => end - dayN(a.date) < 90 && a.avg_pace).map((a) => [num(a.avg_hr), paceSec(a.avg_pace)] as const);
-  let paceAt: ((hr: number) => number) | null = null;
-  if (pts.length >= 5) {
-    const mx = mean(pts.map((p) => p[0])), my = mean(pts.map((p) => p[1]));
-    const den = pts.reduce((t, p) => t + (p[0] - mx) ** 2, 0);
-    const b = den ? pts.reduce((t, p) => t + (p[0] - mx) * (p[1] - my), 0) / den : 0;
-    if (b < 0) paceAt = (hr) => Math.round(my + b * (hr - mx));
-  }
-  const pace = paceAt ? (() => {
+  // Threshold pace from the fastest runs: each run of 5 km or more in the last 6 months becomes an equivalent
+  // one-hour pace (Riegel: pace × (60 / minutes)^0.06), and the best two are averaged. Interval sessions are never
+  // picked, because their average pace includes the recoveries. Zone edges then sit at the same ratios to it as the
+  // owner's race-based zones: 128%, 118% (LT1), 107% and 100% of the threshold pace in seconds per km.
+  const eq = runs.filter((a) => end - dayN(a.date) < 182 && num(a.distance_km) >= 5 && num(a.duration_min) >= 15 && a.avg_pace)
+    .map((a) => paceSec(a.avg_pace) * (60 / num(a.duration_min)) ** 0.06).filter((v) => v > 150 && v < 600).sort((x, y) => x - y);
+  const pace = eq.length >= 2 ? (() => {
+    const T = Math.round(mean(eq.slice(0, 2)));
     const t = (sec: number) => paceText(sec);
-    const b = [paceAt(hrZones[1][0]), paceAt(lt1), paceAt(hrZones[3][0]), paceAt(lt2)]; // Z1|Z2, Z2|Z3, Z3|Z4, Z4|Z5 edges
-    const slow = Math.ceil((b[0] + 45) / 20) * 20, fast = Math.floor((b[3] - 25) / 20) * 20;
+    const b = [Math.round(T * 1.28), Math.round(T * 1.18), Math.round(T * 1.07), T]; // Z1|Z2, Z2|Z3 (LT1), Z3|Z4, Z4|Z5 (LT2)
+    const slow = Math.ceil((b[0] + 45) / 20) * 20, fast = Math.floor((T - 25) / 20) * 20;
     return {
-      lt1: t(b[1] + 1), lt2: t(b[3]),
-      zones: [[t(slow), t(b[0] + 1)], [t(b[0]), t(b[1] + 1)], [t(b[1]), t(b[2] + 1)], [t(b[2]), t(b[3] + 1)], [t(b[3]), t(fast)]] as [string, string][],
+      lt1: t(b[1] - 1), lt2: t(T),
+      zones: [[t(slow), t(b[0] + 1)], [t(b[0]), t(b[1])], [t(b[1] - 1), t(b[2])], [t(b[2] - 1), t(T + 1)], [t(T), t(fast)]] as [string, string][],
       races: best.filter((r) => r.distance === 'Half marathon' || r.distance === '10 km').map((r) => [(r.distance === '10 km' ? '10 km ' : 'Half ') + r.pace, r.pace] as [string, string]),
     };
   })() : null;
