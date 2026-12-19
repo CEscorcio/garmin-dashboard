@@ -247,7 +247,7 @@
   "BodyBatteryMin": 57,
   "stress": null,
   "steps": null,
-  "hrv": null,
+  "hrv": 60.0,
   "readiness": null,
   "sleepQuality": 2,
   "sleepScore": 86.0
