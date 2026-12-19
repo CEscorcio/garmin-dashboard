@@ -6,7 +6,7 @@ export const RANGE_DAYS: Record<Range, number> = { '1D': 1, '1W': 7, '1M': 30, '
 
 /** Charts that open on something other than one month. */
 const RANGE_DEFAULT: Record<string, Range> = {
-  'c-longterm': '1Y', 'c-run-year': '1Y', 'c-run-intensity': '1Y', 'c-pmc90': '6M', 'c-ramp': '6M', 'c-sportmix': '1Y', 'c-best': '1Y',
+  'c-longterm': '1W', 'c-run-year': '1Y', 'c-run-intensity': '1Y', 'c-pmc90': '6M', 'c-ramp': '6M', 'c-sportmix': '1Y', 'c-best': '1Y',
   'c-ftp': '1Y', 'c-eff': '6M', 'c-form': '6M', 'c-consistency': '1Y', 'c-loadsafety': '6M', 'c-sleepcons': '6M',
 };
 
