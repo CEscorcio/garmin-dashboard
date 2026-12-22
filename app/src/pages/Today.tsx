@@ -52,7 +52,7 @@ function ReadinessCard() {
   const style = { '--wh-rec': r?.status ? REC_VAR[r.status] : undefined } as CSSProperties;
   return (
     <article className="gp-card gp-hero gp-wh" id="card-ready" style={style}>
-      <div className="gp-wh-head"><h2>Readiness today</h2><span className="gp-wh-date"><V>{r ? fLong(parseDay(r.date)) : null}</V></span></div>
+      <div className="gp-wh-head"><h2>Readiness today</h2></div>
       <div className="gp-wh-dials">
         <Dial id="dial-sleep" num={show(r?.sleep)} unit="score" label="Sleep"
           ring={<Ring frac={r?.sleep != null ? r.sleep / 100 : null} color="var(--wh-sleep)" label={'Sleep score: ' + show(r?.sleep) + ' of 100'} />}
