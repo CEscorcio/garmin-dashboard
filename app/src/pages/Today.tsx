@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { Plan, Status } from '../data/calcs';
+import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { Plan, Status, WhyRow } from '../data/calcs';
 import { useCalc, useDataState } from '../data/store';
-import { fHM, fLong, fWeekdayLong, parseDay, show } from '../lib/format';
+import { fHM, fLong, fWeekday, fWeekdayLong, parseDay, show } from '../lib/format';
 import { Icon, V } from '../components/ui';
 import { Ring, TeScale } from '../components/widgets';
+import { tip } from '../charts/common';
 
 const REC_VAR: Record<Status, string> = { green: 'var(--wh-green)', amber: 'var(--wh-amber)', red: 'var(--wh-red)' };
 const REC_WORD: Record<Status, string> = { green: 'Well recovered', amber: 'Moderate', red: 'Not recovered' };
@@ -18,6 +20,7 @@ export function TodayPage() {
   return (
     <>
       <ReadinessCard />
+      <WhyCard />
       <AdviceCard />
       <section className="gp-md" id="my-day" aria-labelledby="h-myday">
         <h2 className="gp-md-title" id="h-myday">My Day</h2>
@@ -70,6 +73,70 @@ function ReadinessCard() {
         <Dial id="dial-hrv" cls="gp-wh-small" num={show(hrv?.hrv)} unit="ms" label="HRV"
           ring={<Ring frac={hrv ? hrv.hrv / 120 : null} color={hrv?.status ? REC_VAR[hrv.status] : 'var(--wh-green)'} label={'HRV: ' + show(hrv?.hrv) + ' ms'} />}
           sub={<>7-day avg {show(hrv?.base)} ms{hrvSrc ? ' · ' + hrvSrc : ''}</>} />
+      </div>
+    </article>
+  );
+}
+
+const EFFECT: Record<WhyRow['effect'], { word: string; arrow: string; color: string }> = {
+  raises: { word: 'raises', arrow: '↑', color: 'var(--wh-green)' },
+  lowers: { word: 'lowers', arrow: '↓', color: 'var(--wh-orange)' },
+  neutral: { word: 'neutral', arrow: '–', color: 'var(--wh-muted)' },
+};
+const fx = (v: number, d: number) => (d ? v.toFixed(d) : String(Math.round(v)));
+
+function WhyRowView({ r }: { r: WhyRow }) {
+  const e = EFFECT[r.effect];
+  const pos = (v: number) => Math.max(0, Math.min(100, (100 * (v - r.min)) / (r.max - r.min)));
+  const unit = r.unit ? ' ' + r.unit : '';
+  const usual = r.lo != null && r.hi != null ? (r.better === 'band' ? 'best between ' + fx(r.lo, r.digits) + ' and ' : 'usually ' + fx(r.lo, r.digits) + ' to ') + fx(r.hi, r.digits) + unit : 'not enough history yet';
+  return (
+    <li className="gp-why-row">
+      <div className="gp-why-top">
+        <span className="gp-why-name">{r.label}</span>
+        <span className="gp-why-val">{fx(r.value, r.digits)}{unit}</span>
+        <span className="gp-why-eff" style={{ color: e.color }}><span aria-hidden="true">{e.arrow}</span> {e.word}</span>
+      </div>
+      <div className="gp-why-bar" aria-hidden="true">
+        {r.lo != null && r.hi != null && <span className="gp-why-band" style={{ left: pos(r.lo) + '%', width: Math.max(2, pos(r.hi) - pos(r.lo)) + '%' }} />}
+        <span className="gp-why-dot" style={{ left: pos(r.value) + '%', background: r.effect === 'neutral' ? 'var(--wh-fg)' : e.color }} />
+      </div>
+      <div className="gp-why-sub">{usual}{r.score != null ? ' · signal ' + Math.round(r.score) + ' of 100' : ''}</div>
+    </li>
+  );
+}
+
+const WhyTip = tip<{ date: string; pct: number | null }>((d) => ({ title: fLong(parseDay(d.date)), rows: [['Readiness', 'var(--wh-green)', d.pct != null ? d.pct + '%' : '—']] }));
+
+function WhyCard() {
+  const w = useCalc((c) => c.readinessWhy);
+  if (!w) return null;
+  const col = w.status ? REC_VAR[w.status] : 'var(--wh-green)';
+  const lastIdx = w.last14.length - 1;
+  return (
+    <article className="gp-card gp-wh gp-why" id="card-why" aria-labelledby="h-why">
+      <div className="gp-why-head">
+        <h2 id="h-why" className="gp-why-title">Why {w.pct}%?</h2>
+        <span className="gp-why-pill">{w.signals} of 5 signals</span>
+      </div>
+      <p className="gp-why-note">Readiness is the average of these signals, each scored 0 to 100. The green band is your usual range over the last 30 days.</p>
+      <ul className="gp-why-list">{w.rows.map((r) => <WhyRowView key={r.key} r={r} />)}</ul>
+      <div className="gp-why-14">
+        <h3 className="gp-why-sub-h">Last 14 days</h3>
+        <div className="gp-why-chart" role="img" aria-label={'Readiness over the last 14 days, today ' + w.pct + '%'}>
+          <ResponsiveContainer width="100%" height={170}>
+            <LineChart data={w.last14} margin={{ top: 10, right: 6, bottom: 0, left: 0 }}>
+              <ReferenceLine y={50} stroke="var(--wh-line)" />
+              <ReferenceLine y={100} stroke="var(--wh-line)" />
+              <XAxis dataKey="date" axisLine={{ stroke: 'var(--wh-line)' }} tickLine={false} interval={0} tick={{ fill: 'var(--wh-muted)', fontSize: 12 }} tickFormatter={(v: string) => fWeekday(parseDay(v)).slice(0, 1)} />
+              <YAxis orientation="right" domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} width={32} tick={{ fill: 'var(--wh-muted)', fontSize: 12 }} />
+              <Tooltip content={<WhyTip />} cursor={{ stroke: 'var(--wh-line)' }} />
+              <Line type="linear" dataKey="pct" stroke="var(--wh-green)" strokeWidth={2.5} connectNulls isAnimationActive={false}
+                dot={(p: { cx?: number; cy?: number; index?: number }) => p.index === lastIdx && p.cx != null && p.cy != null ? <circle key="last" cx={p.cx} cy={p.cy} r={5} fill={col} stroke="var(--wh-bg)" strokeWidth={2} /> : <g key={'d' + p.index} />}
+                activeDot={{ r: 4, fill: 'var(--wh-green)', stroke: 'var(--wh-bg)', strokeWidth: 2 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </div>
     </article>
   );

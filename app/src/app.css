@@ -74,3 +74,24 @@
 .gp-zb-list b { flex-basis: 100%; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); }
 .gp-zb-list span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gp-zb-list i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* Why X%? — what moved today's Readiness */
+.gp-why { gap: var(--cds-gap-md); }
+.gp-why-head { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
+#gp .gp-wh.gp-why h2.gp-why-title { font-size: 1.6rem; letter-spacing: 0; text-transform: none; font-weight: var(--cds-font-weight-medium); color: var(--wh-fg); }
+.gp-why-pill { font-size: var(--cds-font-size-caption); color: var(--wh-muted); background: rgba(255,255,255,.07); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.gp-why-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--wh-muted); max-width: 60ch; }
+.gp-why-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.gp-why-row { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--wh-line); }
+.gp-why-row:first-child { border-top: 0; padding-top: 4px; }
+.gp-why-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 12px; }
+.gp-why-name { font-size: 1rem; }
+.gp-why-val { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.gp-why-eff { font-size: .95rem; min-width: 5.2em; text-align: right; white-space: nowrap; }
+.gp-why-bar { position: relative; height: 8px; border-radius: 999px; background: var(--wh-track); margin: 2px 0; }
+.gp-why-band { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgba(43,217,107,.32); }
+.gp-why-dot { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--wh-bg); }
+.gp-why-sub { font-size: var(--cds-font-size-caption); color: var(--wh-muted); font-variant-numeric: tabular-nums; }
+.gp-why-14 { display: grid; gap: 6px; border-top: 1px solid var(--wh-line); padding-top: 14px; }
+#gp .gp-wh.gp-why h3.gp-why-sub-h { margin: 0; font-size: 1.1rem; font-weight: var(--cds-font-weight-medium); color: var(--wh-fg); }
+@media (max-width: 520px) { .gp-why-name { font-size: .95rem; } .gp-why-eff { min-width: 0; } }

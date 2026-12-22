@@ -536,6 +536,42 @@ export function recoveryDaily(long: LongRow[], p: PmcRow[], hrv: HrvRow[]): Read
   });
 }
 
+export interface WhyRow {
+  key: string; label: string; value: number; unit: string; digits: number; score: number | null;
+  /** Usual range: middle half of the previous 30 days (fixed 0.8–1.3 for the load ratio). */
+  lo: number | null; hi: number | null; min: number; max: number; better: 'up' | 'down' | 'band'; effect: 'raises' | 'lowers' | 'neutral';
+}
+export interface ReadinessWhy { date: string; pct: number; status: Status | null; signals: number; rows: WhyRow[]; last14: { date: string; pct: number | null }[] }
+/** What moved today's Readiness: each of its signals against your usual range, and the last 14 days. */
+export function readinessWhy(rec: Readiness[], long: LongRow[], hrv: HrvRow[], p: PmcRow[]): ReadinessWhy | null {
+  const today = rec.filter((r) => r.recovery_pct != null).at(-1);
+  if (!today) return null;
+  const d = today.date, from = isoDay(dayN(d) - 30);
+  const prior = <T extends { date: string }>(xs: T[]) => xs.filter((x) => x.date >= from && x.date < d);
+  const q = (xs: number[], f: number) => { const s = [...xs].sort((a, b) => a - b), i = (s.length - 1) * f, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
+  const rows: WhyRow[] = [];
+  const add = (key: string, label: string, value: number | null | undefined, hist: (number | null | undefined)[], unit: string, digits: number, better: 'up' | 'down', score: number | null) => {
+    if (value == null || !fin(value)) return;
+    const h = hist.filter((v): v is number => v != null && fin(v));
+    const lo = h.length >= 5 ? q(h, 0.25) : null, hi = h.length >= 5 ? q(h, 0.75) : null;
+    const all = [...h, value], span = Math.max(...all) - Math.min(...all) || Math.abs(value) * 0.1 || 1;
+    const effect = lo == null || hi == null ? 'neutral' : better === 'up' ? (value > hi ? 'raises' : value < lo ? 'lowers' : 'neutral') : value < lo ? 'raises' : value > hi ? 'lowers' : 'neutral';
+    rows.push({ key, label, value, unit, digits, score, lo, hi, min: Math.min(...all) - span * 0.12, max: Math.max(...all) + span * 0.12, better, effect });
+  };
+  const hv = hrv.find((h) => h.date === d), ls = long.find((l) => l.date === d), pm = p.find((x) => x.date === d);
+  add('hrv', 'Heart rate variability', hv?.hrv, prior(hrv).map((h) => h.hrv), 'ms', 0, 'up', today.hrv_s);
+  add('rhr', 'Resting heart rate', ls?.rhr, prior(long).map((l) => l.rhr), 'bpm', 0, 'down', today.rhr_s);
+  add('sleep', 'Sleep score', ls?.sleep, prior(long).map((l) => l.sleep), '', 0, 'up', today.sleep_s);
+  add('bb', 'Body Battery peak', ls?.bb_high, prior(long).map((l) => l.bb_high), '', 0, 'up', today.bb_s);
+  if (pm && fin(pm.acwr) && pm.acwr > 0) {
+    const a = pm.acwr;
+    rows.push({ key: 'acwr', label: 'Load ratio', value: a, unit: '', digits: 2, score: today.acwr_s, lo: 0.8, hi: 1.3, min: 0.4, max: Math.max(2, a + 0.1), better: 'band', effect: a < 0.8 || a > 1.3 ? 'lowers' : 'raises' });
+  }
+  const byD = new Map(rec.map((r) => [r.date, r.recovery_pct]));
+  const last14 = Array.from({ length: 14 }, (_, i) => { const k = isoDay(dayN(d) - 13 + i); return { date: k, pct: byD.get(k) ?? null }; });
+  return { date: d, pct: today.recovery_pct as number, status: today.status, signals: today.signals, rows, last14 };
+}
+
 export type Plan = 'quality' | 'easy' | 'recovery' | 'rest';
 export interface TrainingToday { plan: Plan; te_lo: number; te_hi: number }
 /** Readiness <34% → rest; TSB <−25 → recovery; readiness <67% or TSB <−10 → easy; else quality. */
@@ -742,6 +778,7 @@ export function createCalcs(src: Sources) {
     get hrvSource() { return m('hrvSource', () => src.hrv.at(-1)?.source || null); },
     get hrvToday() { return m('hrvToday', () => hrvToday(c.hrvDaily)); },
     get recoveryDaily() { return m('recoveryDaily', () => recoveryDaily(c.healthLong, c.pmc, c.hrvDaily)); },
+    get readinessWhy() { return m('readinessWhy', () => readinessWhy(c.recoveryDaily, c.healthLong, c.hrvDaily, c.pmc)); },
     get recoveryToday() { return m('recoveryToday', () => c.recoveryDaily.filter((r) => r.recovery_pct != null).at(-1) ?? null); },
     get trainingToday() { return m('trainingToday', () => trainingToday(c.recoveryToday, c.latest)); },
     get myDay() { return m('myDay', () => myDay(src.activities, src.sleep, c.latest, src.body_battery)); },
