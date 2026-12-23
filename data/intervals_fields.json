@@ -242,9 +242,9 @@
   "workout_shift_secs"
  ],
  "sample": {
-  "id": "2026-12-22",
-  "BodyBatteryMax": 100,
-  "BodyBatteryMin": 47,
+  "id": "2026-12-23",
+  "BodyBatteryMax": 95,
+  "BodyBatteryMin": 51,
   "stress": null,
   "steps": null,
   "hrv": null,
